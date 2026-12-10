@@ -487,7 +487,7 @@
               <input type="date" id="formDueDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
             </div>
             <div class="sm:col-span-12">
-              <label class="block text-xs font-semibold text-orange-800 mb-1">會勘日期與時間（填寫後自動連動「需會勘」提醒）</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">會勘日期與時間</label>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl border border-orange-200 bg-orange-50/40">
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-semibold text-orange-800 shrink-0">日期</span>
@@ -541,6 +541,24 @@
             </label>
             <div id="formBasicOtherWrap" class="hidden">
               <input type="text" id="formBasicOtherText" placeholder="請輸入其他補充說明..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== 區塊 3：編輯模式專屬「拍照日期、實際出案日」 ========== -->
+        <div id="editExtraDatesSection" class="hidden pt-4 border-t-2 border-slate-200 space-y-3">
+          <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-emerald-600 inline-block"></span>
+            作業完成日期紀錄
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="formPhotoDate" class="block text-xs font-semibold text-slate-700 mb-1">拍照日期</label>
+              <input type="date" id="formPhotoDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="formActualDueDate" class="block text-xs font-semibold text-slate-700 mb-1">實際出案日</label>
+              <input type="date" id="formActualDueDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
             </div>
           </div>
         </div>
@@ -719,9 +737,9 @@
 
     function getEffectiveInspection(c) {
       const p = c.progress || {};
-      const date = c.inspectionDate || p.inspectionDate || '';
-      const time = c.inspectionTime || p.inspectionTime || '';
-      const need = Boolean(p.needInspection || date);
+      const need = Boolean(p.needInspection);
+      const date = p.inspectionDate || '';
+      const time = p.inspectionTime || '';
       return { need, date, time };
     }
 
@@ -1068,6 +1086,12 @@
         if (c.issueDate) datePills.push(`<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">發文：${escapeHtml(c.issueDate)}</span>`);
         if (c.paymentDate) datePills.push(`<span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[11px] font-medium">繳費：${escapeHtml(c.paymentDate)}</span>`);
         if (c.dueDate) datePills.push(`<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[11px] font-medium">應出案：${escapeHtml(c.dueDate)}</span>`);
+        if (c.inspectionDate) {
+          const basicInspDt = [c.inspectionDate, c.inspectionTime].filter(Boolean).join(' ');
+          datePills.push(`<span class="px-2 py-0.5 rounded-md bg-orange-50 text-orange-800 text-[11px] font-medium">會勘：${escapeHtml(basicInspDt)}</span>`);
+        }
+        if (c.photoDate) datePills.push(`<span class="px-2 py-0.5 rounded-md bg-violet-50 text-violet-800 text-[11px] font-medium">拍照：${escapeHtml(c.photoDate)}</span>`);
+        if (c.actualDueDate) datePills.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-medium">實際出案：${escapeHtml(c.actualDueDate)}</span>`);
 
         // 進度徽章組合
         const badges = [];
@@ -1265,46 +1289,46 @@
       previewEl.textContent = fullNo || '請選擇地區並輸入股別與來文函號';
     }
 
-    // 同步上下兩處「會勘日期／時間」與「需會勘」勾選
-    function syncInspectionFromTop() {
-      const d = document.getElementById('formInspectionDate').value;
-      const t = document.getElementById('formInspectionTime').value;
-      document.getElementById('progressInspectionDate').value = d;
-      document.getElementById('progressInspectionTime').value = t;
-      if (d) {
-        document.getElementById('chkNeedInspection').checked = true;
-        document.getElementById('progressInspectionWrap').classList.remove('hidden');
-      }
-    }
-
-    function syncInspectionFromProgress() {
-      const checked = document.getElementById('chkNeedInspection').checked;
-      document.getElementById('progressInspectionWrap').classList.toggle('hidden', !checked);
-      if (checked) {
-        document.getElementById('formInspectionDate').value = document.getElementById('progressInspectionDate').value;
-        document.getElementById('formInspectionTime').value = document.getElementById('progressInspectionTime').value;
-      } else {
-        document.getElementById('formInspectionDate').value = '';
-        document.getElementById('formInspectionTime').value = '';
-        document.getElementById('progressInspectionDate').value = '';
-        document.getElementById('progressInspectionTime').value = '';
-      }
-    }
-
-    // 債權人資料庫記憶自動完成
-    function getUniqueCreditors() {
-      const set = new Set();
-      state.cases.forEach((c) => {
-        if (c.creditor && c.creditor.trim()) set.add(c.creditor.trim());
+    // 債權人資料庫記憶（彙整最新一筆紀錄的電話與代理人）
+    function getCreditorRecordMap() {
+      const map = new Map();
+      const sortedCases = [...state.cases].sort((a, b) => {
+        const tA = a.updatedAt?.toMillis ? a.updatedAt.toMillis() : (a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAtMs || 0));
+        const tB = b.updatedAt?.toMillis ? b.updatedAt.toMillis() : (b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAtMs || 0));
+        return tB - tA;
       });
-      return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-TW'));
+
+      sortedCases.forEach((c) => {
+        const name = (c.creditor || '').trim();
+        if (!name) return;
+        const phone = (c.creditorPhone || '').trim();
+        const agent = (c.creditorAgent || '').trim();
+        if (!map.has(name)) {
+          map.set(name, { phone, agent });
+        } else {
+          const existing = map.get(name);
+          if (!existing.phone && phone) existing.phone = phone;
+          if (!existing.agent && agent) existing.agent = agent;
+        }
+      });
+      return map;
+    }
+
+    function applyCreditorAutoFill(creditorName) {
+      const name = (creditorName || '').trim();
+      if (!name) return;
+      const record = getCreditorRecordMap().get(name);
+      if (!record) return;
+      document.getElementById('formCreditorPhone').value = record.phone || '';
+      document.getElementById('formCreditorAgent').value = record.agent || '';
     }
 
     function renderCreditorDropdown() {
       const input = document.getElementById('formCreditor');
       const dropdown = document.getElementById('creditorDropdown');
       const kw = input.value.trim().toLowerCase();
-      const allCreditors = getUniqueCreditors();
+      const recordMap = getCreditorRecordMap();
+      const allCreditors = Array.from(recordMap.keys()).sort((a, b) => a.localeCompare(b, 'zh-TW'));
       const matched = kw
         ? allCreditors.filter((name) => name.toLowerCase().includes(kw))
         : allCreditors;
@@ -1314,16 +1338,23 @@
         return;
       }
 
-      dropdown.innerHTML = matched.map((name) => `
-        <button type="button" data-creditor="${escapeHtml(name)}" class="creditor-option-btn w-full text-left px-3.5 py-2 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
-          ${escapeHtml(name)}
-        </button>
-      `).join('');
+      dropdown.innerHTML = matched.map((name) => {
+        const rec = recordMap.get(name) || {};
+        const subInfo = [rec.phone ? `電話：${rec.phone}` : '', rec.agent ? `代理人：${rec.agent}` : ''].filter(Boolean).join('｜');
+        return `
+          <button type="button" data-creditor="${escapeHtml(name)}" class="creditor-option-btn w-full text-left px-3.5 py-2 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
+            <div class="font-medium">${escapeHtml(name)}</div>
+            ${subInfo ? `<div class="text-[11px] text-slate-400 truncate">${escapeHtml(subInfo)}</div>` : ''}
+          </button>
+        `;
+      }).join('');
       dropdown.classList.remove('hidden');
 
       dropdown.querySelectorAll('.creditor-option-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          input.value = btn.dataset.creditor;
+          const selectedName = btn.dataset.creditor;
+          input.value = selectedName;
+          applyCreditorAutoFill(selectedName);
           dropdown.classList.add('hidden');
         });
       });
@@ -1424,6 +1455,7 @@
       document.getElementById('caseModalSubtitle').textContent = '填寫案件資料後按「儲存案件」即時同步至雲端';
       document.getElementById('caseModalBadge').classList.add('hidden');
       document.getElementById('progressSection').classList.add('hidden');
+      document.getElementById('editExtraDatesSection').classList.add('hidden');
       document.getElementById('deleteCaseBtn').classList.add('hidden');
       document.getElementById('saveCaseBtn').textContent = '儲存案件';
 
@@ -1460,6 +1492,7 @@
       badge.classList.remove('hidden');
 
       document.getElementById('progressSection').classList.remove('hidden');
+      document.getElementById('editExtraDatesSection').classList.remove('hidden');
       document.getElementById('deleteCaseBtn').classList.remove('hidden');
       document.getElementById('saveCaseBtn').textContent = '儲存變更';
 
@@ -1477,10 +1510,10 @@
       document.getElementById('formIssueDate').value = c.issueDate || '';
       document.getElementById('formPaymentDate').value = c.paymentDate || '';
       document.getElementById('formDueDate').value = c.dueDate || '';
-
-      const insp = getEffectiveInspection(c);
-      document.getElementById('formInspectionDate').value = insp.date;
-      document.getElementById('formInspectionTime').value = insp.time;
+      document.getElementById('formInspectionDate').value = c.inspectionDate || '';
+      document.getElementById('formInspectionTime').value = c.inspectionTime || '';
+      document.getElementById('formPhotoDate').value = c.photoDate || '';
+      document.getElementById('formActualDueDate').value = c.actualDueDate || '';
 
       document.getElementById('formCreditor').value = c.creditor || '';
       document.getElementById('formCreditorPhone').value = c.creditorPhone || '';
@@ -1523,10 +1556,11 @@
         document.getElementById('photographerSelect').value = '';
       }
 
-      document.getElementById('chkNeedInspection').checked = insp.need;
-      document.getElementById('progressInspectionWrap').classList.toggle('hidden', !insp.need);
-      document.getElementById('progressInspectionDate').value = insp.date;
-      document.getElementById('progressInspectionTime').value = insp.time;
+      const needInsp = Boolean(p.needInspection);
+      document.getElementById('chkNeedInspection').checked = needInsp;
+      document.getElementById('progressInspectionWrap').classList.toggle('hidden', !needInsp);
+      document.getElementById('progressInspectionDate').value = p.inspectionDate || '';
+      document.getElementById('progressInspectionTime').value = p.inspectionTime || '';
 
       document.getElementById('chkProgressOther').checked = Boolean(p.other);
       document.getElementById('progressOtherWrap').classList.toggle('hidden', !p.other);
@@ -1581,9 +1615,9 @@
 
       const isEdit = state.modalMode === 'edit';
       const photographed = isEdit ? document.getElementById('chkPhotographed').checked : false;
-      const needInspection = isEdit
-        ? (document.getElementById('chkNeedInspection').checked || Boolean(inspectionDate))
-        : Boolean(inspectionDate);
+      const needInspection = isEdit ? document.getElementById('chkNeedInspection').checked : false;
+      const progressInspectionDate = isEdit && needInspection ? document.getElementById('progressInspectionDate').value : '';
+      const progressInspectionTime = isEdit && needInspection ? document.getElementById('progressInspectionTime').value : '';
       const progressOther = isEdit ? document.getElementById('chkProgressOther').checked : false;
 
       const payload = {
@@ -1603,6 +1637,8 @@
         dueDate: document.getElementById('formDueDate').value,
         inspectionDate,
         inspectionTime,
+        photoDate: isEdit ? document.getElementById('formPhotoDate').value : '',
+        actualDueDate: isEdit ? document.getElementById('formActualDueDate').value : '',
         creditor: document.getElementById('formCreditor').value.trim(),
         creditorPhone: document.getElementById('formCreditorPhone').value.trim(),
         creditorAgent: document.getElementById('formCreditorAgent').value.trim(),
@@ -1625,8 +1661,8 @@
           other: progressOther,
           otherText: progressOther ? document.getElementById('progressOtherInput').value.trim() : '',
           needInspection,
-          inspectionDate: needInspection ? inspectionDate : '',
-          inspectionTime: needInspection ? inspectionTime : '',
+          inspectionDate: progressInspectionDate,
+          inspectionTime: progressInspectionTime,
           waitingSurvey: isEdit ? document.getElementById('chkWaitingSurvey').checked : false,
           dispatched: isEdit ? document.getElementById('chkDispatched').checked : false,
           completed: isEdit ? document.getElementById('chkCompleted').checked : false,
@@ -1793,20 +1829,17 @@
         });
       });
 
-      // 彈窗內會勘日期與進度「需會勘」雙向連動
-      document.getElementById('formInspectionDate').addEventListener('change', syncInspectionFromTop);
-      document.getElementById('formInspectionTime').addEventListener('change', syncInspectionFromTop);
-      document.getElementById('chkNeedInspection').addEventListener('change', syncInspectionFromProgress);
-      document.getElementById('progressInspectionDate').addEventListener('change', () => {
-        document.getElementById('formInspectionDate').value = document.getElementById('progressInspectionDate').value;
-      });
-      document.getElementById('progressInspectionTime').addEventListener('change', () => {
-        document.getElementById('formInspectionTime').value = document.getElementById('progressInspectionTime').value;
+      // 進度「需會勘」獨立展開日期／時間欄位（不與基本資料會勘日期連動）
+      document.getElementById('chkNeedInspection').addEventListener('change', (e) => {
+        document.getElementById('progressInspectionWrap').classList.toggle('hidden', !e.target.checked);
       });
 
-      // 債權人自動完成
+      // 債權人自動完成與電話／代理人自動帶入
       document.getElementById('formCreditor').addEventListener('focus', renderCreditorDropdown);
-      document.getElementById('formCreditor').addEventListener('input', renderCreditorDropdown);
+      document.getElementById('formCreditor').addEventListener('input', (e) => {
+        renderCreditorDropdown();
+        applyCreditorAutoFill(e.target.value);
+      });
 
       // 基本資料其他備註
       document.getElementById('formHasBasicOther').addEventListener('change', (e) => {
