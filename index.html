@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>法拍管理系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    /* 自訂捲軸美化 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- 系統標題與連線狀態 -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">法拍管理系統</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="syncStatusText">連線同步中...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右上角「其他」收納按鍵 -->
+      <div class="relative shrink-0" id="otherMenuContainer">
+        <button
+          type="button"
+          id="otherMenuBtn"
+          aria-expanded="false"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 shadow-xs transition focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+        >
+          <span>其他</span>
+          <svg id="otherMenuArrow" class="w-4 h-4 text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <!-- 下拉選單（預設收合） -->
+        <div
+          id="otherMenuDropdown"
+          class="hidden absolute right-0 mt-2 w-44 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-40"
+        >
+          <button type="button" data-module="foreclosure" class="module-nav-btn w-full text-left px-4 py-2.5 text-sm font-medium flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 transition">
+            <span>法拍</span>
+            <span class="module-check text-indigo-600 font-bold">✓</span>
+          </button>
+          <button type="button" data-module="contract" class="module-nav-btn w-full text-left px-4 py-2.5 text-sm font-medium flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 transition">
+            <span>合約書</span>
+            <span class="module-check hidden text-indigo-600 font-bold">✓</span>
+          </button>
+          <button type="button" data-module="blank" class="module-nav-btn w-full text-left px-4 py-2.5 text-sm font-medium flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 transition">
+            <span>填空</span>
+            <span class="module-check hidden text-indigo-600 font-bold">✓</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主內容容器 ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========== 模組一：法拍管理系統（預設主頁） ========== -->
+    <div id="moduleForeclosure" class="space-y-5">
+
+      <!-- 【首頁「需會勘」特別提醒區】 -->
+      <section id="inspectionAlertSection" class="hidden rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 via-amber-50/70 to-red-50/60 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-orange-100/80 border-b border-orange-200 flex items-center justify-between gap-3 cursor-pointer select-none" id="inspectionAlertHeader">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-500 text-white shadow-xs shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-sm sm:text-base font-bold text-orange-950">需會勘提醒</h2>
+                <span id="inspectionAlertCount" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white">0 筆</span>
+              </div>
+              <p class="text-xs text-orange-800/90">依會勘日期由近到遠排序，點選列即可開啟案件編輯</p>
+            </div>
+          </div>
+          <button type="button" id="inspectionToggleBtn" class="p-1.5 rounded-lg text-orange-800 hover:bg-orange-200/70 transition" title="展開／收合">
+            <svg id="inspectionToggleIcon" class="w-5 h-5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+        <div id="inspectionAlertList" class="divide-y divide-orange-200/70 max-h-80 overflow-y-auto"></div>
+      </section>
+
+      <!-- 【搜尋列、時間區間、新增案件與 7 個篩選按鈕】 -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-3.5">
+        <!-- 第一列：左半部關鍵字搜尋（50%）＋ 右半部時間區間起／迄（50%），500px 以上強制左右並排 -->
+        <div class="grid grid-cols-1 min-[500px]:grid-cols-2 gap-3 items-end">
+          <!-- 左半部：關鍵字搜尋 -->
+          <div class="min-w-0">
+            <label for="searchKeyword" class="block text-xs font-semibold text-slate-600 mb-1.5">關鍵字搜尋</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+              </svg>
+              <input
+                type="text"
+                id="searchKeyword"
+                placeholder="搜尋案號、股別、債權人、債務人、地段、地號、門牌、單位、拍照人員..."
+                class="w-full min-w-0 pl-9 pr-8 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+              />
+              <button
+                type="button"
+                id="clearKeywordBtn"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 text-xs"
+                title="清除關鍵字"
+              >✕</button>
+            </div>
+          </div>
+
+          <!-- 右半部：時間區間（起／迄兩個獨立圓角框並排） -->
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">時間區間</label>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/30 focus-within:border-indigo-500 transition min-w-0">
+                <span class="text-xs font-bold text-slate-500 shrink-0 select-none">起</span>
+                <input
+                  type="month"
+                  id="filterStartMonth"
+                  aria-label="起始年月"
+                  class="min-w-0 w-full bg-transparent text-xs text-slate-700 focus:outline-none"
+                />
+              </div>
+              <div class="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/30 focus-within:border-indigo-500 transition min-w-0">
+                <span class="text-xs font-bold text-slate-500 shrink-0 select-none">迄</span>
+                <input
+                  type="month"
+                  id="filterEndMonth"
+                  aria-label="結束年月"
+                  class="min-w-0 w-full bg-transparent text-xs text-slate-700 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二列：左側地區（2選1或不選）＋ 右側縮短寬度且自動換行的「清除篩選」與「新增案件」 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <!-- 左側：地區 -->
+          <div class="inline-flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200/80">
+            <span class="text-[11px] font-semibold text-slate-500 px-1.5">地區</span>
+            <button type="button" data-region="高雄" class="region-filter-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">高雄</button>
+            <button type="button" data-region="屏東" class="region-filter-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">屏東</button>
+          </div>
+
+          <!-- 右側：縮短寬度、文字自動換行（2 行）的操作按鈕 -->
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="clearAllFiltersBtn"
+              class="w-[52px] px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold leading-tight text-center whitespace-normal break-words transition shrink-0"
+              title="重設所有搜尋與篩選條件"
+            >
+              清除篩選
+            </button>
+            <button
+              type="button"
+              id="openAddModalBtn"
+              class="w-[56px] px-1.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold leading-tight text-center whitespace-normal break-words shadow-xs transition shrink-0"
+            >
+              +新增案件
+            </button>
+          </div>
+        </div>
+
+        <!-- 第三列：委託／單位篩選（5選1或不選，移至最下方） -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200/80">
+            <span class="text-[11px] font-semibold text-slate-500 px-1.5">單位</span>
+            <button type="button" data-unit="立固（鄭估）" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">立固（鄭估）</button>
+            <button type="button" data-unit="立固（林估）" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">立固（林估）</button>
+            <button type="button" data-unit="立固（黃估）" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">立固（黃估）</button>
+            <button type="button" data-unit="詠耀" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">詠耀</button>
+            <button type="button" data-unit="兆豐" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">兆豐</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 【篩選按鈕與案件列表中間的明顯分隔線】 -->
+      <div class="relative flex items-center py-1">
+        <div class="flex-grow border-t-2 border-slate-300/90"></div>
+        <span id="caseCountBadge" class="shrink-0 mx-4 px-3.5 py-1 rounded-full bg-slate-200/80 text-slate-700 text-xs font-bold">
+          共 0 筆符合條件之案件（依時間倒序排列）
+        </span>
+        <div class="flex-grow border-t-2 border-slate-300/90"></div>
+      </div>
+
+      <!-- 【案件列表區】 -->
+      <section id="caseListContainer" class="space-y-3">
+        <!-- 載入中骨架 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">
+          正在載入雲端案件資料...
+        </div>
+      </section>
+    </div>
+
+    <!-- ========== 模組二／三：預留頁面（合約書、填空） ========== -->
+    <div id="modulePlaceholder" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-10 sm:p-16 text-center max-w-2xl mx-auto mt-8">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-5">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+        </div>
+        <h2 id="placeholderTitle" class="text-2xl font-bold text-slate-900 mb-2">合約書</h2>
+        <p class="text-sm text-slate-500 mb-6">此模組建置中，可由右上角「其他」切回法拍管理系統。</p>
+        <button
+          type="button"
+          id="backToForeclosureBtn"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
+        >
+          返回法拍管理系統
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== 彈窗 1：新增案件 ==================== -->
+  <div id="addCaseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- 標題列 -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">新增法拍案件</h3>
+          <p class="text-xs text-slate-500 mt-0.5">填寫案件基本資料後按「儲存案件」即時同步至雲端</p>
+        </div>
+        <button type="button" id="closeAddModalBtn" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" title="關閉">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 表單內容 -->
+      <form id="addCaseForm" class="p-6 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <!-- 年度 -->
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">年度（民國／西元）<span class="text-red-500">*</span></label>
+            <input type="number" id="addYear" required min="1" max="2100" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <!-- 月份 -->
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">月份 <span class="text-red-500">*</span></label>
+            <select id="addMonth" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+              <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+              <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+              <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+            </select>
+          </div>
+          <!-- 案號 -->
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">案號 <span class="text-red-500">*</span></label>
+            <input type="text" id="addCaseNo" required placeholder="例：115司執字第12345號" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <!-- 地區 -->
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">地區 <span class="text-red-500">*</span></label>
+            <select id="addRegion" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="高雄">高雄</option>
+              <option value="屏東">屏東</option>
+            </select>
+          </div>
+          <!-- 單位 -->
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">委託／估價單位 <span class="text-red-500">*</span></label>
+            <select id="addUnit" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="立固（鄭估）">立固（鄭估）</option>
+              <option value="立固（林估）">立固（林估）</option>
+              <option value="立固（黃估）">立固（黃估）</option>
+              <option value="詠耀">詠耀</option>
+              <option value="兆豐">兆豐</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <!-- __股 -->
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">股別</label>
+            <div class="relative flex items-center">
+              <input type="text" id="addDivision" placeholder="例：仁" class="w-full pl-3.5 pr-9 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              <span class="absolute right-3 text-sm font-semibold text-slate-500 pointer-events-none">股</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 單位選「其他」時出現 -->
+        <div id="addUnitCustomWrap" class="hidden">
+          <label class="block text-xs font-semibold text-indigo-700 mb-1.5">請填寫其他單位名稱 <span class="text-red-500">*</span></label>
+          <input type="text" id="addUnitCustom" placeholder="請輸入自訂單位名稱..." class="w-full px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50/30 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 債權人 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">債權人</label>
+            <input type="text" id="addCreditor" placeholder="輸入債權人姓名或銀行" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <!-- 債務人 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">債務人</label>
+            <input type="text" id="addDebtor" placeholder="輸入債務人姓名" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <!-- 地段 -->
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">地段</label>
+            <input type="text" id="addSection" placeholder="例：三民區灣子內段" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <!-- 地號 -->
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">地號</label>
+            <input type="text" id="addLotNo" placeholder="例：123-4" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+          <!-- 持分 -->
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">持分</label>
+            <input type="text" id="addShare" placeholder="例：全 或 1/2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- 門牌（非必填） -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+            門牌 <span class="text-slate-400 font-normal">（非必填）</span>
+          </label>
+          <input type="text" id="addAddress" placeholder="若無門牌可留空" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+
+        <!-- 其他（勾選後出現空格） -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="addHasBasicOther" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-sm font-semibold text-slate-700">其他（點選填寫補充內容）</span>
+          </label>
+          <div id="addBasicOtherWrap" class="hidden">
+            <input type="text" id="addBasicOtherText" placeholder="請輸入其他補充說明..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+        </div>
+      </form>
+
+      <!-- 底部按鈕 -->
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-2.5">
+        <button type="button" id="cancelAddModalBtn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+          取消
+        </button>
+        <button type="submit" form="addCaseForm" id="saveAddCaseBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          儲存案件
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：案件編輯（含基本資料與 9 項進度勾選） ==================== -->
+  <div id="editCaseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- 標題列 -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 class="text-lg font-bold text-slate-900 truncate">編輯案件與進度追蹤</h3>
+            <span id="editModalCaseBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 shrink-0"></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">可編輯案件基本資料與勾選各項辦理進度</p>
+        </div>
+        <button type="button" id="closeEditModalBtn" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" title="關閉">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 表單主體 -->
+      <form id="editCaseForm" class="p-6 overflow-y-auto space-y-6">
+        <input type="hidden" id="editCaseId" />
+
+        <!-- 【區塊 A：核心進度勾選區（9 項）】 -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-5 rounded-full bg-indigo-600 inline-block"></span>
+              案件進度勾選
+            </h4>
+            <span class="text-xs text-slate-400">勾選「需會勘」將自動於首頁頂部提醒</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- 1. 已繳費 -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none">
+              <input type="checkbox" id="chkPaid" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm font-semibold text-slate-800">已繳費</span>
+            </label>
+
+            <!-- 2. 副本 -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none">
+              <input type="checkbox" id="chkCopy" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm font-semibold text-slate-800">副本</span>
+            </label>
+
+            <!-- 4. 已登打 -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none">
+              <input type="checkbox" id="chkEntered" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm font-semibold text-slate-800">已登打</span>
+            </label>
+
+            <!-- 7. 等測量 -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none">
+              <input type="checkbox" id="chkWaitingSurvey" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm font-semibold text-slate-800">等測量</span>
+            </label>
+
+            <!-- 8. 已出件 -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none">
+              <input type="checkbox" id="chkDispatched" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm font-semibold text-slate-800">已出件</span>
+            </label>
+
+            <!-- 9. 完成 -->
+            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/30 hover:border-emerald-400 cursor-pointer transition select-none">
+              <input type="checkbox" id="chkCompleted" class="w-4 h-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500" />
+              <span class="text-sm font-bold text-emerald-800">完成</span>
+            </label>
+          </div>
+
+          <!-- 動態互動勾選項目：已拍照、需會勘、其他 -->
+          <div class="space-y-3 pt-1">
+            <!-- 3. 已拍照（勾選後出現下拉選單＋自填空格） -->
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+              <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+                <input type="checkbox" id="chkPhotographed" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-sm font-semibold text-slate-800">已拍照</span>
+              </label>
+              <div id="photographerWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <select id="photographerSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="">— 下拉快速選擇拍照人員 —</option>
+                  <option value="王建銘">王建銘</option>
+                  <option value="王堯宇">王堯宇</option>
+                  <option value="吳柏祥">吳柏祥</option>
+                  <option value="陳昶廷">陳昶廷</option>
+                  <option value="__custom__">其他（手動填寫）</option>
+                </select>
+                <input type="text" id="photographerInput" placeholder="拍照人員姓名（可選單點選或自行輸入）" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <!-- 6. 需會勘（勾選後出現日期選擇器，特別標示） -->
+            <div class="p-3.5 rounded-xl border-2 border-orange-200 bg-orange-50/50 space-y-2.5">
+              <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+                <input type="checkbox" id="chkNeedInspection" class="w-4 h-4 rounded border-orange-400 text-orange-600 focus:ring-orange-500" />
+                <span class="text-sm font-bold text-orange-900">需會勘（勾選後於首頁及列表特別提醒）</span>
+              </label>
+              <div id="inspectionDateWrap" class="hidden flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                <label for="inspectionDateInput" class="text-xs font-semibold text-orange-800 shrink-0">會勘日期：</label>
+                <input type="date" id="inspectionDateInput" class="w-full sm:w-56 px-3.5 py-2 rounded-xl border border-orange-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500" />
+              </div>
+            </div>
+
+            <!-- 5. 其他（勾選後出現空白輸入格） -->
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+              <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+                <input type="checkbox" id="chkProgressOther" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-sm font-semibold text-slate-800">其他（進度補充說明）</span>
+              </label>
+              <div id="progressOtherWrap" class="hidden pt-1">
+                <input type="text" id="progressOtherInput" placeholder="請填寫其他進度備註..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 【區塊 B：案件基本資料（可展開／收合編輯）】 -->
+        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+          <button
+            type="button"
+            id="toggleEditBasicBtn"
+            class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between text-left transition"
+          >
+            <span class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-2 h-4 rounded-full bg-slate-400 inline-block"></span>
+              案件基本資料（點擊展開／收合編輯）
+            </span>
+            <svg id="toggleEditBasicIcon" class="w-4 h-4 text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="editBasicSection" class="p-4 space-y-4 border-t border-slate-200 bg-white">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">年度（民國／西元）<span class="text-red-500">*</span></label>
+                <input type="number" id="editYear" required min="1" max="2100" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">月份 <span class="text-red-500">*</span></label>
+                <select id="editMonth" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+                  <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+                  <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+                  <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+                </select>
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">案號 <span class="text-red-500">*</span></label>
+                <input type="text" id="editCaseNo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div class="sm:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">地區 <span class="text-red-500">*</span></label>
+                <select id="editRegion" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="高雄">高雄</option>
+                  <option value="屏東">屏東</option>
+                </select>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">委託／估價單位 <span class="text-red-500">*</span></label>
+                <select id="editUnit" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="立固（鄭估）">立固（鄭估）</option>
+                  <option value="立固（林估）">立固（林估）</option>
+                  <option value="立固（黃估）">立固（黃估）</option>
+                  <option value="詠耀">詠耀</option>
+                  <option value="兆豐">兆豐</option>
+                  <option value="其他">其他</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">股別</label>
+                <div class="relative flex items-center">
+                  <input type="text" id="editDivision" class="w-full pl-3 pr-8 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                  <span class="absolute right-3 text-sm font-semibold text-slate-500 pointer-events-none">股</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="editUnitCustomWrap" class="hidden">
+              <label class="block text-xs font-semibold text-indigo-700 mb-1">自訂單位名稱</label>
+              <input type="text" id="editUnitCustom" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50/30 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">債權人</label>
+                <input type="text" id="editCreditor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">債務人</label>
+                <input type="text" id="editDebtor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">地段</label>
+                <input type="text" id="editSection" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">地號</label>
+                <input type="text" id="editLotNo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">持分</label>
+                <input type="text" id="editShare" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">門牌 <span class="text-slate-400 font-normal">（非必填）</span></label>
+              <input type="text" id="editAddress" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="editHasBasicOther" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs font-semibold text-slate-700">基本資料其他備註</span>
+              </label>
+              <div id="editBasicOtherWrap" class="hidden">
+                <input type="text" id="editBasicOtherText" placeholder="請輸入其他補充說明..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- 底部操作列 -->
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="deleteCaseBtn" class="px-4 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-sm font-semibold transition">
+          刪除案件
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="cancelEditModalBtn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+            取消
+          </button>
+          <button type="submit" form="editCaseForm" id="saveEditCaseBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            儲存變更
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：自訂確認視窗（取代原生 confirm） ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 bg-red-50/60">
+        <h3 id="confirmModalTitle" class="text-base font-bold text-red-900">確認刪除案件</h3>
+      </div>
+      <div class="p-6 space-y-5">
+        <p id="confirmModalMessage" class="text-sm text-slate-700 leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-2.5">
+          <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+            取消
+          </button>
+          <button type="button" id="confirmOkBtn" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition">
+            確認刪除
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Toast 提示容器 ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== Firebase 與系統邏輯 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. 環境與狀態初始化 ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'foreclosure-mgmt-default';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : {
+          // 若您於本機獨立部署，請將此處替換為您的 Firebase 專案設定
+          apiKey: "",
+          authDomain: "",
+          projectId: "",
+          storageBucket: "",
+          messagingSenderId: "",
+          appId: ""
+        };
+
+    const PRESET_PHOTOGRAPHERS = ['王建銘', '王堯宇', '吳柏祥', '陳昶廷'];
+
+    const state = {
+      db: null,
+      auth: null,
+      user: null,
+      unsubscribe: null,
+      cases: [],
+      currentModule: 'foreclosure', // foreclosure | contract | blank
+      searchKeyword: '',
+      startMonth: '', // YYYY-MM
+      endMonth: '',   // YYYY-MM
+      selectedRegion: '', // '' | '高雄' | '屏東'
+      selectedUnit: '',   // '' | '立固（鄭估）' | '立固（林估）' | '立固（黃估）' | '詠耀' | '兆豐'
+      inspectionExpanded: true,
+      editBasicExpanded: true,
+      pendingConfirmResolve: null,
+    };
+
+    // ==================== 2. 工具函式 ====================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCurrentRocYearMonth() {
+      const now = new Date();
+      return {
+        rocYear: now.getFullYear() - 1911,
+        month: now.getMonth() + 1,
+      };
+    }
+
+    function getTodayDateStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getUnitDisplay(c) {
+      if (c.unit === '其他') {
+        return c.unitCustom ? `其他（${c.unitCustom}）` : '其他';
+      }
+      return c.unit || '';
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = type === 'error'
+        ? 'bg-red-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${styles}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function showConfirmDialog(title, message) {
+      return new Promise((resolve) => {
+        state.pendingConfirmResolve = resolve;
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      });
+    }
+
+    function closeConfirmDialog(result) {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (state.pendingConfirmResolve) {
+        const fn = state.pendingConfirmResolve;
+        state.pendingConfirmResolve = null;
+        fn(result);
+      }
+    }
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncStatusText');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full';
+      if (status === 'connected') {
+        dot.classList.add('bg-emerald-500');
+      } else if (status === 'error') {
+        dot.classList.add('bg-red-500');
+      } else {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+      }
+    }
+
+    // ==================== 3. Firebase 初始化與即時監聽 ====================
+    function getCasesCollection() {
+      return collection(state.db, 'artifacts', appId, 'public', 'data', 'foreclosureCases');
+    }
+
+    function getCaseDoc(caseId) {
+      return doc(state.db, 'artifacts', appId, 'public', 'data', 'foreclosureCases', caseId);
+    }
+
+    async function initFirebase() {
+      try {
+        if (!firebaseConfig || !firebaseConfig.projectId) {
+          setSyncStatus('error', '未偵測到 Firebase 設定');
+          renderAll();
+          return;
+        }
+        const app = initializeApp(firebaseConfig);
+        state.db = getFirestore(app);
+        state.auth = getAuth(app);
+
+        // 先完成身份驗證，再進行 Firestore 讀寫
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(state.auth, __initial_auth_token);
+          state.user = cred.user;
+        } else {
+          const cred = await signInAnonymously(state.auth);
+          state.user = cred.user;
+        }
+
+        setSyncStatus('connected', '雲端即時同步中');
+        subscribeCases();
+      } catch (err) {
+        console.error('Firebase 初始化失敗:', err);
+        setSyncStatus('error', '雲端連線失敗');
+        showToast('雲端連線失敗，請稍後重試', 'error');
+        renderAll();
+      }
+    }
+
+    function subscribeCases() {
+      if (!state.user || !state.db) return;
+      if (state.unsubscribe) state.unsubscribe();
+
+      state.unsubscribe = onSnapshot(
+        getCasesCollection(),
+        (snapshot) => {
+          state.cases = snapshot.docs.map((d) => ({
+            id: d.id,
+            ...d.data(),
+          }));
+          renderAll();
+        },
+        (error) => {
+          console.error('監聽案件資料失敗:', error);
+          setSyncStatus('error', '資料讀取失敗');
+          showToast('讀取雲端資料失敗：' + error.message, 'error');
+        }
+      );
+    }
+
+    // ==================== 4. 篩選與排序邏輯 ====================
+    // 將年度統一換算為西元年（相容民國年如 115 與西元年如 2026）
+    function normalizeToAdYear(yearVal) {
+      const y = Number(yearVal) || 0;
+      if (y <= 0) return 0;
+      return y < 1911 ? y + 1911 : y;
+    }
+
+    function getFilteredAndSortedCases() {
+      const kw = state.searchKeyword.trim().toLowerCase();
+
+      // 將 YYYY-MM 轉為西元年月數值 (例：2026-12 -> 202612)
+      let startYm = null;
+      let endYm = null;
+      if (state.startMonth) {
+        const [sy, sm] = state.startMonth.split('-').map(Number);
+        startYm = sy * 100 + sm;
+      }
+      if (state.endMonth) {
+        const [ey, em] = state.endMonth.split('-').map(Number);
+        endYm = ey * 100 + em;
+      }
+
+      const filtered = state.cases.filter((c) => {
+        // 地區篩選（2選1或不選）
+        if (state.selectedRegion && c.region !== state.selectedRegion) {
+          return false;
+        }
+        // 單位篩選（5選1或不選）
+        if (state.selectedUnit && c.unit !== state.selectedUnit) {
+          return false;
+        }
+        // 時間區間篩選（自動相容民國年與西元年）
+        const adYear = normalizeToAdYear(c.year);
+        const caseYm = adYear * 100 + (Number(c.month) || 0);
+        if (startYm !== null && caseYm < startYm) return false;
+        if (endYm !== null && caseYm > endYm) return false;
+
+        // 關鍵字全文比對
+        if (kw) {
+          const p = c.progress || {};
+          const haystack = [
+            `${c.year}年${c.month}月`,
+            c.caseNo,
+            c.region,
+            c.unit,
+            c.unitCustom,
+            c.division ? `${c.division}股` : '',
+            c.creditor,
+            c.debtor,
+            c.section,
+            c.lotNo,
+            c.address,
+            c.share,
+            c.basicOtherText,
+            p.photographer,
+            p.otherText,
+            p.inspectionDate,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      // 時間倒序（依西元換算年度由大到小 -> 月份由大到小 -> 建立時間由新到舊）
+      filtered.sort((a, b) => {
+        const yDiff = normalizeToAdYear(b.year) - normalizeToAdYear(a.year);
+        if (yDiff !== 0) return yDiff;
+        const mDiff = (Number(b.month) || 0) - (Number(a.month) || 0);
+        if (mDiff !== 0) return mDiff;
+        const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAtMs || 0);
+        const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAtMs || 0);
+        return tB - tA;
+      });
+
+      return filtered;
+    }
+
+    // ==================== 5. 畫面渲染 ====================
+    function renderAll() {
+      renderInspectionAlerts();
+      renderFilterButtons();
+      renderCaseList();
+    }
+
+    // 渲染首頁「需會勘」特別提醒區
+    function renderInspectionAlerts() {
+      const section = document.getElementById('inspectionAlertSection');
+      const listEl = document.getElementById('inspectionAlertList');
+      const countEl = document.getElementById('inspectionAlertCount');
+      const iconEl = document.getElementById('inspectionToggleIcon');
+
+      const inspectionCases = state.cases
+        .filter((c) => c.progress && c.progress.needInspection)
+        .sort((a, b) => {
+          const dA = a.progress?.inspectionDate || '9999-12-31';
+          const dB = b.progress?.inspectionDate || '9999-12-31';
+          return dA.localeCompare(dB);
+        });
+
+      if (inspectionCases.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      countEl.textContent = `${inspectionCases.length} 筆`;
+      listEl.classList.toggle('hidden', !state.inspectionExpanded);
+      iconEl.style.transform = state.inspectionExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+
+      const today = getTodayDateStr();
+
+      listEl.innerHTML = inspectionCases.map((c) => {
+        const dateStr = c.progress?.inspectionDate || '';
+        const isUrgent = dateStr && dateStr <= today;
+        const dateBadgeClass = isUrgent
+          ? 'bg-red-600 text-white'
+          : dateStr
+            ? 'bg-orange-500 text-white'
+            : 'bg-amber-200 text-amber-900';
+        const dateLabel = dateStr
+          ? (dateStr < today ? `已過期 ${dateStr}` : dateStr === today ? `今日會勘 ${dateStr}` : `會勘日 ${dateStr}`)
+          : '未設定日期';
+
+        return `
+          <div data-case-id="${escapeHtml(c.id)}" class="alert-case-row px-5 py-3 hover:bg-orange-100/70 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold shadow-xs ${dateBadgeClass}">
+                ${escapeHtml(dateLabel)}
+              </span>
+              <span class="font-bold text-slate-900">${escapeHtml(c.year)}年${escapeHtml(c.month)}月</span>
+              <span class="font-semibold text-indigo-700">${escapeHtml(c.caseNo || '未填案號')}</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/90 border border-orange-200 text-xs font-semibold text-slate-700">
+                ${escapeHtml(c.region || '')}／${escapeHtml(getUnitDisplay(c))}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
+              <span><strong class="text-slate-500">地段地號：</strong>${escapeHtml(c.section || '—')} ${escapeHtml(c.lotNo || '')}</span>
+              <span><strong class="text-slate-500">債務人：</strong>${escapeHtml(c.debtor || '—')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.alert-case-row').forEach((row) => {
+        row.addEventListener('click', () => openEditModal(row.dataset.caseId));
+      });
+    }
+
+    // 渲染 7 個篩選按鈕的高亮狀態
+    function renderFilterButtons() {
+      document.querySelectorAll('.region-filter-btn').forEach((btn) => {
+        const active = btn.dataset.region === state.selectedRegion;
+        btn.className = active
+          ? 'region-filter-btn px-3.5 py-1.5 rounded-lg text-sm font-bold transition bg-indigo-600 text-white shadow-sm'
+          : 'region-filter-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white';
+      });
+
+      document.querySelectorAll('.unit-filter-btn').forEach((btn) => {
+        const active = btn.dataset.unit === state.selectedUnit;
+        btn.className = active
+          ? 'unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-bold transition bg-indigo-600 text-white shadow-sm'
+          : 'unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white';
+      });
+
+      document.getElementById('clearKeywordBtn').classList.toggle('hidden', !state.searchKeyword);
+    }
+
+    // 渲染案件列表
+    function renderCaseList() {
+      const container = document.getElementById('caseListContainer');
+      const countBadge = document.getElementById('caseCountBadge');
+      const list = getFilteredAndSortedCases();
+
+      countBadge.textContent = `共 ${list.length} 筆符合條件之案件（依時間倒序排列）`;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">目前沒有符合條件的案件</p>
+            <p class="text-xs text-slate-400 mt-1">請調整搜尋條件，或點擊上方「＋ 新增案件」建立新資料</p>
+          </div>
+        `;
+        return;
+      }
+
+      const today = getTodayDateStr();
+
+      container.innerHTML = list.map((c) => {
+        const p = c.progress || {};
+        const isInspection = Boolean(p.needInspection);
+        const isCompleted = Boolean(p.completed);
+
+        // 需會勘特別樣式標示
+        const cardStyle = isInspection
+          ? 'bg-orange-50/70 border-orange-300 border-l-[6px] border-l-orange-500 hover:bg-orange-50'
+          : isCompleted
+            ? 'bg-white border-slate-200 border-l-[5px] border-l-emerald-500 hover:border-indigo-300'
+            : 'bg-white border-slate-200 hover:border-indigo-300';
+
+        // 進度徽章組合
+        const badges = [];
+        if (p.needInspection) {
+          const dt = p.inspectionDate || '未填日期';
+          const urgent = p.inspectionDate && p.inspectionDate <= today;
+          badges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${urgent ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'}">⚠ 需會勘：${escapeHtml(dt)}</span>`);
+        }
+        if (p.paid) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">已繳費</span>`);
+        if (p.copy) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">副本</span>`);
+        if (p.photographed) {
+          const who = p.photographer ? `（${escapeHtml(p.photographer)}）` : '';
+          badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-800">已拍照${who}</span>`);
+        }
+        if (p.entered) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">已登打</span>`);
+        if (p.waitingSurvey) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">等測量</span>`);
+        if (p.dispatched) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">已出件</span>`);
+        if (p.other) {
+          const txt = p.otherText ? `：${escapeHtml(p.otherText)}` : '';
+          badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-fuchsia-100 text-fuchsia-800">其他${txt}</span>`);
+        }
+        if (p.completed) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">✓ 完成</span>`);
+
+        return `
+          <article data-case-id="${escapeHtml(c.id)}" class="case-card rounded-2xl border shadow-xs p-4 sm:p-5 cursor-pointer transition hover:shadow-md ${cardStyle}">
+            <!-- 頂部：時間、案號、地區、單位、股別 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/70">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold tabular-nums">
+                  ${escapeHtml(c.year)}年 ${escapeHtml(c.month)}月
+                </span>
+                <h3 class="text-base font-bold text-slate-900">${escapeHtml(c.caseNo || '未填案號')}</h3>
+                ${c.division ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(c.division)}股</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${c.region === '高雄' ? 'bg-blue-100 text-blue-800' : 'bg-cyan-100 text-cyan-800'}">
+                  ${escapeHtml(c.region || '未選地區')}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                  ${escapeHtml(getUnitDisplay(c))}
+                </span>
+              </div>
+            </div>
+
+            <!-- 中段：案件詳細資訊 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 py-3 text-sm">
+              <div><span class="text-xs font-semibold text-slate-400">債權人：</span><span class="text-slate-800 font-medium">${escapeHtml(c.creditor || '—')}</span></div>
+              <div><span class="text-xs font-semibold text-slate-400">債務人：</span><span class="text-slate-800 font-medium">${escapeHtml(c.debtor || '—')}</span></div>
+              <div><span class="text-xs font-semibold text-slate-400">地段／地號：</span><span class="text-slate-800 font-medium">${escapeHtml(c.section || '—')} ${escapeHtml(c.lotNo || '')}</span></div>
+              <div><span class="text-xs font-semibold text-slate-400">持分：</span><span class="text-slate-800 font-medium">${escapeHtml(c.share || '—')}</span></div>
+              ${c.address ? `<div class="sm:col-span-2"><span class="text-xs font-semibold text-slate-400">門牌：</span><span class="text-slate-700">${escapeHtml(c.address)}</span></div>` : ''}
+              ${c.hasBasicOther && c.basicOtherText ? `<div class="sm:col-span-2"><span class="text-xs font-semibold text-slate-400">其他備註：</span><span class="text-slate-700">${escapeHtml(c.basicOtherText)}</span></div>` : ''}
+            </div>
+
+            <!-- 底部：進度徽章 -->
+            <div class="pt-2.5 border-t border-slate-200/60 flex flex-wrap items-center gap-1.5">
+              ${badges.length > 0 ? badges.join('') : '<span class="text-xs text-slate-400">尚未勾選進度（點擊卡片進行編輯）</span>'}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.case-card').forEach((card) => {
+        card.addEventListener('click', () => openEditModal(card.dataset.caseId));
+      });
+    }
+
+    // ==================== 6. 模組切換（右上角「其他」選單） ====================
+    function switchModule(mod) {
+      state.currentModule = mod;
+      const foreclosureEl = document.getElementById('moduleForeclosure');
+      const placeholderEl = document.getElementById('modulePlaceholder');
+      const placeholderTitle = document.getElementById('placeholderTitle');
+      const headerTitle = document.getElementById('headerTitle');
+
+      if (mod === 'foreclosure') {
+        foreclosureEl.classList.remove('hidden');
+        placeholderEl.classList.add('hidden');
+        headerTitle.textContent = '法拍管理系統';
+      } else {
+        foreclosureEl.classList.add('hidden');
+        placeholderEl.classList.remove('hidden');
+        const label = mod === 'contract' ? '合約書' : '填空';
+        placeholderTitle.textContent = label;
+        headerTitle.textContent = `法拍管理系統 — ${label}`;
+      }
+
+      document.querySelectorAll('.module-nav-btn').forEach((btn) => {
+        const isCurrent = btn.dataset.module === mod;
+        btn.querySelector('.module-check').classList.toggle('hidden', !isCurrent);
+      });
+
+      closeOtherMenu();
+    }
+
+    function toggleOtherMenu() {
+      const dropdown = document.getElementById('otherMenuDropdown');
+      const arrow = document.getElementById('otherMenuArrow');
+      const btn = document.getElementById('otherMenuBtn');
+      const isHidden = dropdown.classList.contains('hidden');
+      dropdown.classList.toggle('hidden', !isHidden);
+      arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+      btn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function closeOtherMenu() {
+      document.getElementById('otherMenuDropdown').classList.add('hidden');
+      document.getElementById('otherMenuArrow').style.transform = 'rotate(0deg)';
+      document.getElementById('otherMenuBtn').setAttribute('aria-expanded', 'false');
+    }
+
+    // ==================== 7. 新增案件彈窗邏輯 ====================
+    function openAddModal() {
+      const form = document.getElementById('addCaseForm');
+      form.reset();
+      const { rocYear, month } = getCurrentRocYearMonth();
+      document.getElementById('addYear').value = rocYear;
+      document.getElementById('addMonth').value = String(month);
+      document.getElementById('addUnitCustomWrap').classList.add('hidden');
+      document.getElementById('addUnitCustom').required = false;
+      document.getElementById('addBasicOtherWrap').classList.add('hidden');
+      document.getElementById('addCaseModal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('addCaseModal').classList.add('hidden');
+    }
+
+    async function handleAddCaseSubmit(ev) {
+      ev.preventDefault();
+      if (!state.user || !state.db) {
+        showToast('尚未完成雲端連線，無法儲存', 'error');
+        return;
+      }
+
+      const unitVal = document.getElementById('addUnit').value;
+      const unitCustomVal = document.getElementById('addUnitCustom').value.trim();
+      if (unitVal === '其他' && !unitCustomVal) {
+        showToast('請填寫其他單位名稱', 'error');
+        document.getElementById('addUnitCustom').focus();
+        return;
+      }
+
+      const btn = document.getElementById('saveAddCaseBtn');
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      try {
+        const hasBasicOther = document.getElementById('addHasBasicOther').checked;
+        const payload = {
+          year: Number(document.getElementById('addYear').value),
+          month: Number(document.getElementById('addMonth').value),
+          caseNo: document.getElementById('addCaseNo').value.trim(),
+          region: document.getElementById('addRegion').value,
+          unit: unitVal,
+          unitCustom: unitVal === '其他' ? unitCustomVal : '',
+          division: document.getElementById('addDivision').value.trim().replace(/股$/, ''),
+          creditor: document.getElementById('addCreditor').value.trim(),
+          debtor: document.getElementById('addDebtor').value.trim(),
+          section: document.getElementById('addSection').value.trim(),
+          lotNo: document.getElementById('addLotNo').value.trim(),
+          address: document.getElementById('addAddress').value.trim(),
+          share: document.getElementById('addShare').value.trim(),
+          hasBasicOther,
+          basicOtherText: hasBasicOther ? document.getElementById('addBasicOtherText').value.trim() : '',
+          progress: {
+            paid: false,
+            copy: false,
+            photographed: false,
+            photographer: '',
+            entered: false,
+            other: false,
+            otherText: '',
+            needInspection: false,
+            inspectionDate: '',
+            waitingSurvey: false,
+            dispatched: false,
+            completed: false,
+          },
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          createdAtMs: Date.now(),
+        };
+
+        await addDoc(getCasesCollection(), payload);
+        closeAddModal();
+        showToast('已成功新增法拍案件');
+      } catch (err) {
+        console.error('新增案件失敗:', err);
+        showToast('新增失敗：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存案件';
+      }
+    }
+
+    // ==================== 8. 編輯案件彈窗邏輯 ====================
+    function openEditModal(caseId) {
+      const c = state.cases.find((item) => item.id === caseId);
+      if (!c) return;
+
+      document.getElementById('editCaseId').value = c.id;
+      document.getElementById('editModalCaseBadge').textContent = `${c.year}年${c.month}月｜${c.caseNo || '未填案號'}`;
+
+      // 填入基本資料
+      document.getElementById('editYear').value = c.year || '';
+      document.getElementById('editMonth').value = String(c.month || 1);
+      document.getElementById('editCaseNo').value = c.caseNo || '';
+      document.getElementById('editRegion').value = c.region || '高雄';
+      document.getElementById('editUnit').value = c.unit || '立固（鄭估）';
+      document.getElementById('editUnitCustom').value = c.unitCustom || '';
+      document.getElementById('editUnitCustomWrap').classList.toggle('hidden', c.unit !== '其他');
+      document.getElementById('editDivision').value = c.division || '';
+      document.getElementById('editCreditor').value = c.creditor || '';
+      document.getElementById('editDebtor').value = c.debtor || '';
+      document.getElementById('editSection').value = c.section || '';
+      document.getElementById('editLotNo').value = c.lotNo || '';
+      document.getElementById('editShare').value = c.share || '';
+      document.getElementById('editAddress').value = c.address || '';
+      document.getElementById('editHasBasicOther').checked = Boolean(c.hasBasicOther);
+      document.getElementById('editBasicOtherText').value = c.basicOtherText || '';
+      document.getElementById('editBasicOtherWrap').classList.toggle('hidden', !c.hasBasicOther);
+
+      // 填入 9 項進度勾選
+      const p = c.progress || {};
+      document.getElementById('chkPaid').checked = Boolean(p.paid);
+      document.getElementById('chkCopy').checked = Boolean(p.copy);
+      document.getElementById('chkEntered').checked = Boolean(p.entered);
+      document.getElementById('chkWaitingSurvey').checked = Boolean(p.waitingSurvey);
+      document.getElementById('chkDispatched').checked = Boolean(p.dispatched);
+      document.getElementById('chkCompleted').checked = Boolean(p.completed);
+
+      // 已拍照
+      document.getElementById('chkPhotographed').checked = Boolean(p.photographed);
+      document.getElementById('photographerWrap').classList.toggle('hidden', !p.photographed);
+      const photoName = p.photographer || '';
+      document.getElementById('photographerInput').value = photoName;
+      if (PRESET_PHOTOGRAPHERS.includes(photoName)) {
+        document.getElementById('photographerSelect').value = photoName;
+      } else if (photoName) {
+        document.getElementById('photographerSelect').value = '__custom__';
+      } else {
+        document.getElementById('photographerSelect').value = '';
+      }
+
+      // 需會勘
+      document.getElementById('chkNeedInspection').checked = Boolean(p.needInspection);
+      document.getElementById('inspectionDateWrap').classList.toggle('hidden', !p.needInspection);
+      document.getElementById('inspectionDateInput').value = p.inspectionDate || '';
+
+      // 進度其他
+      document.getElementById('chkProgressOther').checked = Boolean(p.other);
+      document.getElementById('progressOtherWrap').classList.toggle('hidden', !p.other);
+      document.getElementById('progressOtherInput').value = p.otherText || '';
+
+      document.getElementById('editCaseModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editCaseModal').classList.add('hidden');
+    }
+
+    async function handleEditCaseSubmit(ev) {
+      ev.preventDefault();
+      if (!state.user || !state.db) {
+        showToast('尚未完成雲端連線，無法儲存', 'error');
+        return;
+      }
+
+      const caseId = document.getElementById('editCaseId').value;
+      if (!caseId) return;
+
+      const unitVal = document.getElementById('editUnit').value;
+      const unitCustomVal = document.getElementById('editUnitCustom').value.trim();
+      if (unitVal === '其他' && !unitCustomVal) {
+        showToast('請填寫自訂單位名稱', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('saveEditCaseBtn');
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      try {
+        const hasBasicOther = document.getElementById('editHasBasicOther').checked;
+        const photographed = document.getElementById('chkPhotographed').checked;
+        const needInspection = document.getElementById('chkNeedInspection').checked;
+        const progressOther = document.getElementById('chkProgressOther').checked;
+
+        const payload = {
+          year: Number(document.getElementById('editYear').value),
+          month: Number(document.getElementById('editMonth').value),
+          caseNo: document.getElementById('editCaseNo').value.trim(),
+          region: document.getElementById('editRegion').value,
+          unit: unitVal,
+          unitCustom: unitVal === '其他' ? unitCustomVal : '',
+          division: document.getElementById('editDivision').value.trim().replace(/股$/, ''),
+          creditor: document.getElementById('editCreditor').value.trim(),
+          debtor: document.getElementById('editDebtor').value.trim(),
+          section: document.getElementById('editSection').value.trim(),
+          lotNo: document.getElementById('editLotNo').value.trim(),
+          address: document.getElementById('editAddress').value.trim(),
+          share: document.getElementById('editShare').value.trim(),
+          hasBasicOther,
+          basicOtherText: hasBasicOther ? document.getElementById('editBasicOtherText').value.trim() : '',
+          progress: {
+            paid: document.getElementById('chkPaid').checked,
+            copy: document.getElementById('chkCopy').checked,
+            photographed,
+            photographer: photographed ? document.getElementById('photographerInput').value.trim() : '',
+            entered: document.getElementById('chkEntered').checked,
+            other: progressOther,
+            otherText: progressOther ? document.getElementById('progressOtherInput').value.trim() : '',
+            needInspection,
+            inspectionDate: needInspection ? document.getElementById('inspectionDateInput').value : '',
+            waitingSurvey: document.getElementById('chkWaitingSurvey').checked,
+            dispatched: document.getElementById('chkDispatched').checked,
+            completed: document.getElementById('chkCompleted').checked,
+          },
+          updatedAt: serverTimestamp(),
+        };
+
+        await updateDoc(getCaseDoc(caseId), payload);
+        closeEditModal();
+        showToast('案件變更已儲存');
+      } catch (err) {
+        console.error('更新案件失敗:', err);
+        showToast('儲存失敗：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存變更';
+      }
+    }
+
+    async function handleDeleteCase() {
+      const caseId = document.getElementById('editCaseId').value;
+      const c = state.cases.find((item) => item.id === caseId);
+      if (!caseId || !c) return;
+
+      const confirmed = await showConfirmDialog(
+        '確認刪除案件',
+        `確定要永久刪除「${c.year}年${c.month}月｜${c.caseNo || '未填案號'}」這筆法拍案件嗎？刪除後將無法復原。`
+      );
+      if (!confirmed) return;
+
+      try {
+        await deleteDoc(getCaseDoc(caseId));
+        closeEditModal();
+        showToast('已刪除該筆案件', 'info');
+      } catch (err) {
+        console.error('刪除案件失敗:', err);
+        showToast('刪除失敗：' + err.message, 'error');
+      }
+    }
+
+    // ==================== 9. 事件綁定 ====================
+    function bindEvents() {
+      // 右上角「其他」選單
+      document.getElementById('otherMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleOtherMenu();
+      });
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('otherMenuContainer').contains(e.target)) {
+          closeOtherMenu();
+        }
+      });
+      document.querySelectorAll('.module-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchModule(btn.dataset.module));
+      });
+      document.getElementById('backToForeclosureBtn').addEventListener('click', () => switchModule('foreclosure'));
+
+      // 首頁需會勘提醒區展開／收合
+      document.getElementById('inspectionAlertHeader').addEventListener('click', () => {
+        state.inspectionExpanded = !state.inspectionExpanded;
+        renderInspectionAlerts();
+      });
+
+      // 搜尋與時間區間
+      document.getElementById('searchKeyword').addEventListener('input', (e) => {
+        state.searchKeyword = e.target.value;
+        renderFilterButtons();
+        renderCaseList();
+      });
+      document.getElementById('clearKeywordBtn').addEventListener('click', () => {
+        state.searchKeyword = '';
+        document.getElementById('searchKeyword').value = '';
+        renderFilterButtons();
+        renderCaseList();
+      });
+      document.getElementById('filterStartMonth').addEventListener('change', (e) => {
+        state.startMonth = e.target.value;
+        renderCaseList();
+      });
+      document.getElementById('filterEndMonth').addEventListener('change', (e) => {
+        state.endMonth = e.target.value;
+        renderCaseList();
+      });
+      document.getElementById('clearAllFiltersBtn').addEventListener('click', () => {
+        state.searchKeyword = '';
+        state.startMonth = '';
+        state.endMonth = '';
+        state.selectedRegion = '';
+        state.selectedUnit = '';
+        document.getElementById('searchKeyword').value = '';
+        document.getElementById('filterStartMonth').value = '';
+        document.getElementById('filterEndMonth').value = '';
+        renderAll();
+      });
+
+      // 第一組篩選：地區（2選1或不選）
+      document.querySelectorAll('.region-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.region;
+          state.selectedRegion = state.selectedRegion === val ? '' : val;
+          renderFilterButtons();
+          renderCaseList();
+        });
+      });
+
+      // 第二組篩選：單位（5選1或不選）
+      document.querySelectorAll('.unit-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.unit;
+          state.selectedUnit = state.selectedUnit === val ? '' : val;
+          renderFilterButtons();
+          renderCaseList();
+        });
+      });
+
+      // 新增案件彈窗
+      document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+      document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+      document.getElementById('cancelAddModalBtn').addEventListener('click', closeAddModal);
+      document.getElementById('addCaseForm').addEventListener('submit', handleAddCaseSubmit);
+      document.getElementById('addUnit').addEventListener('change', (e) => {
+        const isOther = e.target.value === '其他';
+        document.getElementById('addUnitCustomWrap').classList.toggle('hidden', !isOther);
+        document.getElementById('addUnitCustom').required = isOther;
+      });
+      document.getElementById('addHasBasicOther').addEventListener('change', (e) => {
+        document.getElementById('addBasicOtherWrap').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // 編輯案件彈窗
+      document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
+      document.getElementById('cancelEditModalBtn').addEventListener('click', closeEditModal);
+      document.getElementById('editCaseForm').addEventListener('submit', handleEditCaseSubmit);
+      document.getElementById('deleteCaseBtn').addEventListener('click', handleDeleteCase);
+
+      document.getElementById('toggleEditBasicBtn').addEventListener('click', () => {
+        state.editBasicExpanded = !state.editBasicExpanded;
+        document.getElementById('editBasicSection').classList.toggle('hidden', !state.editBasicExpanded);
+        document.getElementById('toggleEditBasicIcon').style.transform = state.editBasicExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+      });
+
+      document.getElementById('editUnit').addEventListener('change', (e) => {
+        document.getElementById('editUnitCustomWrap').classList.toggle('hidden', e.target.value !== '其他');
+      });
+      document.getElementById('editHasBasicOther').addEventListener('change', (e) => {
+        document.getElementById('editBasicOtherWrap').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // 進度動態欄位切換
+      document.getElementById('chkPhotographed').addEventListener('change', (e) => {
+        document.getElementById('photographerWrap').classList.toggle('hidden', !e.target.checked);
+      });
+      document.getElementById('photographerSelect').addEventListener('change', (e) => {
+        const val = e.target.value;
+        const input = document.getElementById('photographerInput');
+        if (val === '__custom__') {
+          input.value = '';
+          input.focus();
+        } else if (val) {
+          input.value = val;
+        }
+      });
+      document.getElementById('photographerInput').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        const select = document.getElementById('photographerSelect');
+        if (PRESET_PHOTOGRAPHERS.includes(val)) {
+          select.value = val;
+        } else if (val) {
+          select.value = '__custom__';
+        } else {
+          select.value = '';
+        }
+      });
+
+      document.getElementById('chkNeedInspection').addEventListener('change', (e) => {
+        document.getElementById('inspectionDateWrap').classList.toggle('hidden', !e.target.checked);
+      });
+      document.getElementById('chkProgressOther').addEventListener('change', (e) => {
+        document.getElementById('progressOtherWrap').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // 自訂確認視窗
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => closeConfirmDialog(false));
+      document.getElementById('confirmOkBtn').addEventListener('click', () => closeConfirmDialog(true));
+    }
+
+    // 啟動系統
+    bindEvents();
+    initFirebase();
+  </script>
+</body>
+</html>
