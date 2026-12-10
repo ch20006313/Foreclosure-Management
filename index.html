@@ -694,17 +694,16 @@
 
     // ==================== 1. 環境與狀態初始化 ====================
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'foreclosure-mgmt-default';
-    const firebaseConfig = typeof __firebase_config !== 'undefined'
-      ? JSON.parse(__firebase_config)
-      : {
-          // 若您於本機獨立部署，請將此處替換為您的 Firebase 專案設定
-          apiKey: "",
-          authDomain: "",
-          projectId: "",
-          storageBucket: "",
-          messagingSenderId: "",
-          appId: ""
-        };
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    const firebaseConfig = {
+  apiKey: "AIzaSyCp8TjryprOekAJilRRPb9Nj5WCnPXW8Z0",
+  authDomain: "foreclosure-management.firebaseapp.com",
+  projectId: "foreclosure-management",
+  storageBucket: "foreclosure-management.firebasestorage.app",
+  messagingSenderId: "937228325725",
+  appId: "1:937228325725:web:b90b880a9d496cd4ccceb4",
+  measurementId: "G-M5YMY3H9T1"
+};
 
     const PRESET_PHOTOGRAPHERS = ['王建銘', '王堯宇', '吳柏祥', '陳昶廷'];
 
