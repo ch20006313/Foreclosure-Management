@@ -274,35 +274,36 @@
                 type="button"
                 id="btnManualRefresh"
                 class="p-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
-          <!-- 右側：並排 3 顆精簡雙行按鈕（全部案件、清除篩選、+新增案件） -->
+                title="重新整理歷史結案快取"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 右側：縮短寬度、文字自動換行（2 行） -->
           <div class="flex items-center gap-2">
             <button
               type="button"
-              id="showAllCasesBtn"
-              class="w-[48px] px-1 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold leading-tight text-center transition shrink-0"
-              title="顯示全部案件"
-            >
-              全部<br>案件
-            </button>
-            <button
-              type="button"
               id="clearAllFiltersBtn"
-              class="w-[46px] px-1 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold leading-tight text-center transition shrink-0"
+              class="w-[52px] px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold leading-tight text-center whitespace-normal break-words transition shrink-0"
               title="重設所有搜尋與篩選條件"
             >
-              清除<br>篩選
+              清除篩選
             </button>
             <button
               type="button"
               id="openAddModalBtn"
-              class="w-[54px] px-1 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold leading-tight text-center shadow-xs transition shrink-0"
+              class="w-[56px] px-1.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold leading-tight text-center whitespace-normal break-words shadow-xs transition shrink-0"
             >
-              +新增<br>案件
+              +新增案件
             </button>
           </div>
         </div>
 
-        <!-- 第三列：委託／單位篩選（6選1或不選，含「其他」） -->
+        <!-- 第三列：委託／單位篩選（5選1或不選） -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200/80">
             <span class="text-xs font-semibold text-slate-500 px-1.5">單位</span>
@@ -311,7 +312,6 @@
             <button type="button" data-unit="立固（黃估）" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">立固（黃估）</button>
             <button type="button" data-unit="詠耀" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">詠耀</button>
             <button type="button" data-unit="兆豐" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">兆豐</button>
-            <button type="button" data-unit="其他" class="unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white">其他</button>
           </div>
         </div>
       </section>
@@ -484,36 +484,36 @@
                 <label for="progressInspectionTime" class="text-xs font-semibold text-orange-800 shrink-0">時間：</label>
                 <input type="time" id="progressInspectionTime" class="w-full px-3 py-1.5 rounded-xl border border-orange-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500" />
               </div>
-          <!-- 垂直區塊 3：其他（縮短至 40%）＋ 暫緩（40%，含暫緩到期日）＋ 撤案（20%） -->
-          <div class="grid grid-cols-1 sm:grid-cols-10 gap-2.5 items-start">
-            <!-- 其他（40% 寬度） -->
-            <div class="sm:col-span-4 p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" id="chkProgressOther" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                <span class="text-sm font-semibold text-slate-800">其他（進度補充）</span>
-              </label>
-              <div id="progressOtherWrap" class="hidden">
-                <input type="text" id="progressOtherInput" placeholder="請填寫其他進度備註..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <!-- 垂直區塊 2：作業完成日期紀錄（移至「其他」上方） -->
+          <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+              <span class="w-1.5 h-4 rounded-full bg-emerald-600 inline-block"></span>
+              作業完成日期紀錄
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="formPhotoDate" class="block text-xs font-semibold text-slate-700 mb-1">拍照日期</label>
+                <input type="date" id="formPhotoDate" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label for="formActualDueDate" class="block text-xs font-semibold text-slate-700 mb-1">實際出案日</label>
+                <input type="date" id="formActualDueDate" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
               </div>
             </div>
+          </div>
 
-            <!-- 暫緩（40% 寬度，勾選後顯示暫緩到期日） -->
-            <div class="sm:col-span-4 p-3 rounded-xl border border-amber-300 bg-amber-50/60 space-y-2">
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" id="chkSuspended" class="w-4 h-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500" />
-                <span class="text-sm font-bold text-amber-900">暫緩</span>
-              </label>
-              <div id="suspendedUntilWrap" class="hidden flex items-center gap-2">
-                <label for="suspendedUntilInput" class="text-xs font-semibold text-amber-800 shrink-0">暫緩到期日</label>
-                <input type="date" id="suspendedUntilInput" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
-              </div>
-            </div>
-
-            <!-- 撤案（20% 寬度） -->
-            <label class="sm:col-span-2 flex items-center gap-2 p-3 rounded-xl border border-rose-300 bg-rose-50/60 hover:border-rose-400 cursor-pointer transition select-none min-h-[48px]">
-              <input type="checkbox" id="chkWithdrawn" class="w-4 h-4 rounded border-rose-400 text-rose-600 focus:ring-rose-500" />
-              <span class="text-sm font-bold text-rose-800">撤案</span>
+          <!-- 垂直區塊 3：其他（進度補充說明，置於需會勘與作業完成日期紀錄下方） -->
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="chkProgressOther" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm font-semibold text-slate-800">其他（進度補充說明）</span>
             </label>
+            <div id="progressOtherWrap" class="hidden">
+              <input type="text" id="progressOtherInput" placeholder="請填寫其他進度備註..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
           </div>
         </div>
 
@@ -524,30 +524,30 @@
             案件基本資料
           </h4>
 
-          <!-- 第二列：來文函號（3欄）＋ 完整法院來文函號（縮短一半為 4欄）＋ 繳費期限與逾期催繳函（5欄） -->
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+          <!-- 第一列：年度（下拉）｜月份（下拉）｜收文號｜股別 -->
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-3">
             <div class="sm:col-span-3">
-              <label for="formCaseNo" class="block text-xs font-semibold text-slate-700 mb-1">來文函號 <span class="text-red-500">*</span></label>
-              <input type="text" id="formCaseNo" required placeholder="12345" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              <label for="formYear" class="block text-xs font-semibold text-slate-700 mb-1">年度 <span class="text-red-500">*</span></label>
+              <select id="formYear" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"></select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="formMonth" class="block text-xs font-semibold text-slate-700 mb-1">月份 <span class="text-red-500">*</span></label>
+              <select id="formMonth" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+                <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+                <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+                <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+              </select>
             </div>
             <div class="sm:col-span-4">
-              <label class="block text-xs font-semibold text-indigo-700 mb-1">完整法院來文函號（自動產生）</label>
-              <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 min-h-[38px]">
-                <span id="fullCourtCaseNoPreview" class="text-xs sm:text-sm font-bold text-indigo-900 flex-1 break-all">請選擇地區並輸入股別與函號</span>
-                <button type="button" id="copyFullCourtNoBtn" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold shrink-0 transition" title="複製完整函號">
-                  複製
-                </button>
-              </div>
+              <label for="formReceiptNo" class="block text-xs font-semibold text-slate-700 mb-1">收文號</label>
+              <input type="text" id="formReceiptNo" placeholder="輸入收文號" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
             </div>
-            <div class="sm:col-span-5">
-              <label for="formPaymentDeadline" class="block text-xs font-semibold text-slate-700 mb-1">繳費期限</label>
-              <div class="flex flex-wrap items-center gap-2">
-                <input type="date" id="formPaymentDeadline" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
-                <label id="paymentReminderWrap" class="hidden inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-orange-300 bg-orange-50 text-orange-900 cursor-pointer select-none shrink-0">
-                  <input type="checkbox" id="chkPaymentReminder" class="w-4 h-4 rounded border-orange-400 text-orange-600 focus:ring-orange-500" />
-                  <span class="text-xs font-bold">催繳函</span>
-                  <span id="paymentOverdueHint" class="text-[11px] font-bold text-red-600"></span>
-                </label>
+            <div class="sm:col-span-3">
+              <label for="formDivision" class="block text-xs font-semibold text-slate-700 mb-1">股別</label>
+              <div class="relative flex items-center">
+                <input type="text" id="formDivision" placeholder="例：甲、忠" class="w-full pl-3 pr-8 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                <span class="absolute right-2.5 text-sm font-semibold text-slate-500 pointer-events-none">股</span>
               </div>
             </div>
           </div>
@@ -816,7 +816,6 @@
 };
 
     const PRESET_STAFF = ['王建銘', '王堯宇', '吳柏祥', '陳昶廷'];
-    const PRESET_UNITS = ['立固（鄭估）', '立固（林估）', '立固（黃估）', '詠耀', '兆豐'];
 
     const state = {
       db: null,
@@ -834,7 +833,6 @@
       endMonth: '',
       selectedRegion: '',
       selectedUnit: '',
-      showAllCases: false,
       dueCountdownExpanded: true,
       inspectionExpanded: true,
       expandedCardIds: new Set(),
@@ -1129,7 +1127,6 @@
     // ==================== 4. 篩選與排序邏輯 ====================
     function hasAnyActiveFilter() {
       return Boolean(
-        state.showAllCases ||
         state.searchKeyword.trim() ||
         state.startMonth ||
         state.endMonth ||
@@ -1154,13 +1151,7 @@
 
       const filtered = state.cases.filter((c) => {
         if (state.selectedRegion && c.region !== state.selectedRegion) return false;
-        if (state.selectedUnit) {
-          if (state.selectedUnit === '其他') {
-            if (c.unit !== '其他' && PRESET_UNITS.includes(c.unit)) return false;
-          } else if (c.unit !== state.selectedUnit) {
-            return false;
-          }
-        }
+        if (state.selectedUnit && c.unit !== state.selectedUnit) return false;
 
         const adYear = normalizeToAdYear(c.year);
         const caseYm = adYear * 100 + (Number(c.month) || 0);
@@ -1201,11 +1192,6 @@
             p.otherText,
             c.inspectionDate,
             p.inspectionDate,
-            c.paymentDeadline,
-            p.paymentReminderSent ? '已催繳 催繳函' : '',
-            p.suspended ? '暫緩' : '',
-            p.suspendedUntil,
-            p.withdrawn ? '撤案' : '',
           ]
             .filter(Boolean)
             .join(' ')
@@ -1246,7 +1232,7 @@
       const urgentCases = state.activeCases
         .map((c) => {
           const p = c.progress || {};
-          if (!c.dueDate || p.completed || p.dispatched || p.withdrawn) return null;
+          if (!c.dueDate || p.completed || p.dispatched) return null;
           const diffDays = calcCalendarDiffDays(c.dueDate);
           if (diffDays === null || diffDays >= 7) return null;
           return { c, diffDays };
@@ -1392,34 +1378,10 @@
           : 'unit-filter-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition border border-transparent text-slate-700 hover:bg-white';
       });
 
-      const showAllBtn = document.getElementById('showAllCasesBtn');
-      if (showAllBtn) {
-        showAllBtn.className = state.showAllCases
-          ? 'w-[48px] px-1 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold leading-tight text-center shadow-xs transition shrink-0'
-          : 'w-[48px] px-1 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold leading-tight text-center transition shrink-0';
-      }
-
       document.getElementById('clearKeywordBtn').classList.toggle('hidden', !state.searchKeyword);
     }
 
-    // 5-3. 案件列表（未篩選不列出資料 ＋ 4態繳費標籤 ＋ 每筆收納展開按鍵 ＋ 字體全面放大）
-    function getPaymentStatusBadgeHtml(c) {
-      const p = c.progress || {};
-      if (p.paid) {
-        return `<span class="px-2.5 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-bold shrink-0">已繳費</span>`;
-      }
-      if (p.paymentReminderSent) {
-        return `<span class="px-2.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold shrink-0">已催繳</span>`;
-      }
-      if (c.paymentDeadline) {
-        const diff = calcCalendarDiffDays(c.paymentDeadline);
-        if (diff !== null && diff < 0) {
-          return `<span class="px-2.5 py-1.5 rounded-xl bg-red-600 text-white text-xs sm:text-sm font-bold shadow-2xs shrink-0">逾期${Math.abs(diff)}天未繳</span>`;
-        }
-      }
-      return `<span class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-rose-200 text-slate-600 text-xs sm:text-sm font-semibold shrink-0">未繳費</span>`;
-    }
-
+    // 5-3. 案件列表（未篩選不列出資料 ＋ 每筆收納展開按鍵 ＋ 字體全面放大）
     function renderCaseList() {
       const container = document.getElementById('caseListContainer');
       const countBadge = document.getElementById('caseCountBadge');
@@ -1508,12 +1470,6 @@
         }
         if (p.waitingSurvey) fullBadges.push(`<span class="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-800">等測量</span>`);
         if (p.dispatched) fullBadges.push(`<span class="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-teal-100 text-teal-800">已出件</span>`);
-        if (p.paymentReminderSent) fullBadges.push(`<span class="px-2.5 py-0.5 rounded-full text-sm font-bold bg-orange-100 text-orange-800">已催繳</span>`);
-        if (p.suspended) {
-          const su = p.suspendedUntil ? `（至 ${escapeHtml(p.suspendedUntil)}）` : '';
-          fullBadges.push(`<span class="px-2.5 py-0.5 rounded-full text-sm font-bold bg-amber-200 text-amber-950">暫緩${su}</span>`);
-        }
-        if (p.withdrawn) fullBadges.push(`<span class="px-2.5 py-0.5 rounded-full text-sm font-bold bg-rose-600 text-white">撤案</span>`);
         if (p.other) {
           const txt = p.otherText ? `：${escapeHtml(p.otherText)}` : '';
           fullBadges.push(`<span class="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-fuchsia-100 text-fuchsia-800">其他${txt}</span>`);
@@ -1522,7 +1478,6 @@
         // 展開區：日期與費用標籤
         const datePills = [];
         if (c.issueDate) datePills.push(`<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium">發文：${escapeHtml(c.issueDate)}</span>`);
-        if (c.paymentDeadline) datePills.push(`<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 text-sm font-semibold">繳費期限：${escapeHtml(c.paymentDeadline)}</span>`);
         if (c.paymentDate) datePills.push(`<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 text-sm font-medium">繳費：${escapeHtml(c.paymentDate)}</span>`);
         if (c.dueDate) datePills.push(`<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 text-sm font-medium">應出案：${escapeHtml(c.dueDate)}</span>`);
         if (c.inspectionDate) {
@@ -1534,18 +1489,17 @@
         if (c.appraisalFee) datePills.push(`<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 text-sm font-bold">鑑價費：${escapeHtml(c.appraisalFee)} 元</span>`);
         if (p.copy && p.copyFee) datePills.push(`<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-sm font-semibold">副本費：${escapeHtml(p.copyFee)} 元</span>`);
 
-              <!-- 右側：4態繳費狀態標籤（綠框位置）＋ 明顯收納按鍵 -->
-              <div class="flex items-center gap-2 shrink-0">
-                ${getPaymentStatusBadgeHtml(c)}
-                <button
-                  type="button"
-                  data-toggle-id="${escapeHtml(c.id)}"
-                  class="toggle-card-btn px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 text-sm font-bold shrink-0 shadow-2xs transition"
-                >
-                  ${isExpanded ? '收合 ▲' : '展開 ▼'}
-                </button>
+        // 展開區：多筆標的（含建物持分）
+        const targetsHtml = targets.length > 0
+          ? targets.map((t, idx) => `
+              <div class="text-sm text-slate-800 bg-slate-50/90 border border-slate-200/80 rounded-xl px-3.5 py-2 flex flex-wrap gap-x-4 gap-y-1">
+                ${targets.length > 1 ? `<span class="font-bold text-indigo-700">標的 ${idx + 1}</span>` : ''}
+                <span><strong class="text-slate-500">地段地號：</strong>${escapeHtml(t.section || '—')} ${escapeHtml(t.lotNo || '')}</span>
+                ${t.share ? `<span><strong class="text-slate-500">土地持分：</strong>${escapeHtml(t.share)}</span>` : ''}
+                ${t.address ? `<span><strong class="text-slate-500">門牌：</strong>${escapeHtml(t.address)}</span>` : ''}
+                ${t.buildingNo ? `<span><strong class="text-slate-500">建號：</strong>${escapeHtml(t.buildingNo)}</span>` : ''}
+                ${t.buildingShare ? `<span><strong class="text-slate-500">建物持分：</strong>${escapeHtml(t.buildingShare)}</span>` : ''}
               </div>
-            </div>
             `).join('')
           : '<div class="text-sm text-slate-400">未填寫標的資料</div>';
 
@@ -1743,24 +1697,7 @@
       const division = document.getElementById('formDivision').value;
       const caseNo = document.getElementById('formCaseNo').value;
       const fullNo = buildFullCourtCaseNo(state.formRegion, state.formSubRegion, year, division, caseNo);
-      document.getElementById('fullCourtCaseNoPreview').textContent = fullNo || '請選擇地區並輸入股別與函號';
-    }
-
-    // 依繳費期限動態顯示／隱藏「催繳函」勾選框
-    function syncPaymentDeadlineUI() {
-      const deadline = document.getElementById('formPaymentDeadline').value;
-      const wrap = document.getElementById('paymentReminderWrap');
-      const chk = document.getElementById('chkPaymentReminder');
-      const hint = document.getElementById('paymentOverdueHint');
-      const diff = calcCalendarDiffDays(deadline);
-      if (diff !== null && diff < 0) {
-        wrap.classList.remove('hidden');
-        hint.textContent = `(逾期${Math.abs(diff)}天)`;
-      } else {
-        wrap.classList.add('hidden');
-        chk.checked = false;
-        hint.textContent = '';
-      }
+      document.getElementById('fullCourtCaseNoPreview').textContent = fullNo || '請選擇地區並輸入股別與來文函號';
     }
 
     // 債權人記憶並自動帶入最新電話與代理人
@@ -1985,9 +1922,6 @@
       document.getElementById('formUnitCustom').value = '';
       document.getElementById('formBasicOtherWrap').classList.add('hidden');
       document.getElementById('creditorDropdown').classList.add('hidden');
-      document.getElementById('formPaymentDeadline').value = '';
-      document.getElementById('chkPaymentReminder').checked = false;
-      syncPaymentDeadlineUI();
 
       syncFormRegionAndCourtUI();
       syncFormUnitUI();
@@ -2024,7 +1958,6 @@
       document.getElementById('formUnitCustom').value = c.unitCustom || '';
 
       document.getElementById('formIssueDate').value = c.issueDate || '';
-      document.getElementById('formPaymentDeadline').value = c.paymentDeadline || '';
       document.getElementById('formPaymentDate').value = c.paymentDate || '';
       document.getElementById('formDueDate').value = c.dueDate || '';
       document.getElementById('formInspectionDate').value = c.inspectionDate || '';
@@ -2080,15 +2013,18 @@
       document.getElementById('progressOtherWrap').classList.toggle('hidden', !p.other);
       document.getElementById('progressOtherInput').value = p.otherText || '';
 
-      document.getElementById('chkSuspended').checked = Boolean(p.suspended);
-      document.getElementById('suspendedUntilWrap').classList.toggle('hidden', !p.suspended);
-      document.getElementById('suspendedUntilInput').value = p.suspendedUntil || '';
+      document.getElementById('creditorDropdown').classList.add('hidden');
+      document.getElementById('photographerDropdown').classList.add('hidden');
+      document.getElementById('dispatchOrderDropdown').classList.add('hidden');
 
-      document.getElementById('chkWithdrawn').checked = Boolean(p.withdrawn);
+      syncFormRegionAndCourtUI();
+      syncFormUnitUI();
+      renderTargetsContainer();
+      document.getElementById('caseModal').classList.remove('hidden');
+    }
 
-      document.getElementById('chkPaymentReminder').checked = Boolean(p.paymentReminderSent);
-      syncPaymentDeadlineUI();
-
+    function closeCaseModal() {
+      document.getElementById('caseModal').classList.add('hidden');
       document.getElementById('creditorDropdown').classList.add('hidden');
       document.getElementById('photographerDropdown').classList.add('hidden');
       document.getElementById('dispatchOrderDropdown').classList.add('hidden');
@@ -2134,14 +2070,7 @@
       const photographed = isEdit ? document.getElementById('chkPhotographed').checked : false;
       const needInspection = isEdit ? document.getElementById('chkNeedInspection').checked : false;
       const progressOther = isEdit ? document.getElementById('chkProgressOther').checked : false;
-      const suspended = isEdit ? document.getElementById('chkSuspended').checked : false;
-      const withdrawn = isEdit ? document.getElementById('chkWithdrawn').checked : false;
       const completed = isEdit ? document.getElementById('chkCompleted').checked : false;
-      const paymentDeadline = document.getElementById('formPaymentDeadline').value;
-      const deadlineDiff = calcCalendarDiffDays(paymentDeadline);
-      const paymentReminderSent = (deadlineDiff !== null && deadlineDiff < 0)
-        ? document.getElementById('chkPaymentReminder').checked
-        : false;
 
       const payload = {
         year,
@@ -2156,7 +2085,6 @@
         unit: state.formUnit,
         unitCustom: state.formUnit === '其他' ? unitCustomVal : '',
         issueDate: document.getElementById('formIssueDate').value,
-        paymentDeadline,
         paymentDate: document.getElementById('formPaymentDate').value,
         dueDate: document.getElementById('formDueDate').value,
         inspectionDate: document.getElementById('formInspectionDate').value,
@@ -2188,10 +2116,6 @@
           photographer: photographed ? document.getElementById('photographerInput').value.trim() : '',
           other: progressOther,
           otherText: progressOther ? document.getElementById('progressOtherInput').value.trim() : '',
-          paymentReminderSent,
-          suspended,
-          suspendedUntil: suspended ? document.getElementById('suspendedUntilInput').value : '',
-          withdrawn,
           needInspection,
           inspectionDate: needInspection ? document.getElementById('progressInspectionDate').value : '',
           inspectionTime: needInspection ? document.getElementById('progressInspectionTime').value : '',
@@ -2752,18 +2676,20 @@
         state.includeCompleted = e.target.checked;
         if (state.includeCompleted) {
           loadCompletedCasesIfNeeded(false);
-      document.getElementById('showAllCasesBtn').addEventListener('click', () => {
-        state.showAllCases = !state.showAllCases;
-        if (state.showAllCases) {
-          state.selectedRegion = '';
-          state.selectedUnit = '';
+        } else {
+          rebuildMergedCases();
+          renderAll();
         }
-        renderFilterButtons();
-        renderCaseList();
+      });
+      document.getElementById('btnManualRefresh').addEventListener('click', () => {
+        if (state.includeCompleted) {
+          loadCompletedCasesIfNeeded(true);
+        } else {
+          showToast('未結案案件已為即時同步狀態', 'info');
+        }
       });
 
       document.getElementById('clearAllFiltersBtn').addEventListener('click', () => {
-        state.showAllCases = false;
         state.searchKeyword = '';
         state.startMonth = '';
         state.endMonth = '';
@@ -2778,7 +2704,6 @@
       document.querySelectorAll('.region-filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const val = btn.dataset.region;
-          state.showAllCases = false;
           state.selectedRegion = state.selectedRegion === val ? '' : val;
           renderFilterButtons();
           renderCaseList();
@@ -2787,7 +2712,6 @@
       document.querySelectorAll('.unit-filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const val = btn.dataset.unit;
-          state.showAllCases = false;
           state.selectedUnit = state.selectedUnit === val ? '' : val;
           renderFilterButtons();
           renderCaseList();
@@ -2805,8 +2729,6 @@
       document.getElementById('formYear').addEventListener('change', updateFullCourtCaseNoPreview);
       document.getElementById('formDivision').addEventListener('input', updateFullCourtCaseNoPreview);
       document.getElementById('formCaseNo').addEventListener('input', updateFullCourtCaseNoPreview);
-      document.getElementById('formPaymentDeadline').addEventListener('change', syncPaymentDeadlineUI);
-      document.getElementById('formPaymentDeadline').addEventListener('input', syncPaymentDeadlineUI);
       document.getElementById('copyFullCourtNoBtn').addEventListener('click', () => {
         const text = document.getElementById('fullCourtCaseNoPreview').textContent;
         if (text && !text.startsWith('請選擇')) copyTextFallback(text);
@@ -2870,9 +2792,6 @@
 
       document.getElementById('chkProgressOther').addEventListener('change', (e) => {
         document.getElementById('progressOtherWrap').classList.toggle('hidden', !e.target.checked);
-      });
-      document.getElementById('chkSuspended').addEventListener('change', (e) => {
-        document.getElementById('suspendedUntilWrap').classList.toggle('hidden', !e.target.checked);
       });
 
       // 自訂確認視窗
