@@ -24,13 +24,13 @@
     };
   </script>
   <style>
-    /* 整體字體與比例等比放大（預設 16px -> 18px） */
+    /* 基準字體微調縮小（由 18px 調整為 16.5px，兼顧清晰度與閱讀密度） */
     html {
-      font-size: 18px;
+      font-size: 16.5px;
     }
     @media (max-width: 640px) {
       html {
-        font-size: 16px;
+        font-size: 15px;
       }
     }
     body {
@@ -55,12 +55,12 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- ==================== 頂部導覽列 ==================== -->
+  <!-- ==================== 頂部導覽列（兩側適度留白） ==================== -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
-    <div class="max-w-[98%] mx-auto px-2 sm:px-4 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-[90%] xl:max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <!-- 系統標題與連線狀態 -->
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
           </svg>
@@ -155,8 +155,8 @@
     </div>
   </header>
 
-  <!-- ==================== 主內容容器（縮窄左右留白） ==================== -->
-  <main class="flex-1 max-w-[98%] w-full mx-auto px-2 sm:px-4 py-4">
+  <!-- ==================== 主內容容器（兩側保留適度空白） ==================== -->
+  <main class="flex-1 max-w-[90%] xl:max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
 
     <!-- ========== 模組一：法拍管理系統（預設主頁） ========== -->
     <div id="moduleForeclosure" class="space-y-4">
@@ -165,14 +165,14 @@
       <section id="dueCountdownSection" class="hidden rounded-2xl border-2 border-rose-400 bg-gradient-to-br from-rose-50 via-red-50/80 to-pink-50/70 shadow-sm overflow-hidden">
         <div class="px-4 sm:px-5 py-3 bg-rose-100/85 border-b border-rose-200 flex items-center justify-between gap-3 cursor-pointer select-none" id="dueCountdownHeader">
           <div class="flex items-center gap-3">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose-600 text-white shadow-xs shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose-600 text-white shadow-xs shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </span>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-base font-bold text-rose-950">應出案日倒數提醒（剩餘不到 7 天）</h2>
+                <h2 class="text-sm sm:text-base font-bold text-rose-950">應出案日倒數提醒（剩餘不到 7 天）</h2>
                 <span id="dueCountdownCount" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white">0 筆</span>
               </div>
               <p class="text-xs text-rose-800/90">未完成、未出件且未撤案之急件，依剩餘日曆天數由最急排序，點選列即可開啟案件編輯</p>
@@ -191,14 +191,14 @@
       <section id="inspectionAlertSection" class="hidden rounded-2xl border-2 border-orange-300 bg-gradient-to-br from-orange-50 via-amber-50/70 to-red-50/60 shadow-sm overflow-hidden">
         <div class="px-4 sm:px-5 py-3 bg-orange-100/80 border-b border-orange-200 flex items-center justify-between gap-3 cursor-pointer select-none" id="inspectionAlertHeader">
           <div class="flex items-center gap-3">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-orange-500 text-white shadow-xs shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-500 text-white shadow-xs shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </span>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-base font-bold text-orange-950">需會勘提醒</h2>
+                <h2 class="text-sm sm:text-base font-bold text-orange-950">需會勘提醒</h2>
                 <span id="inspectionAlertCount" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-600 text-white">0 筆</span>
               </div>
               <p class="text-xs text-orange-800/90">已勾選「需會勘」之未結案案件，依會勘日期與時間由近到遠排序，點選列即可開啟案件編輯</p>
@@ -217,7 +217,7 @@
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-3">
         <!-- 第一列：縮短關鍵字搜尋欄 ＋ 時間區間（起／迄） -->
         <div class="flex flex-wrap items-end gap-3">
-          <div class="w-full sm:w-[300px] md:w-[350px] shrink-0">
+          <div class="w-full sm:w-[290px] md:w-[340px] shrink-0">
             <label for="searchKeyword" class="block text-xs font-semibold text-slate-600 mb-1.5">關鍵字搜尋</label>
             <div class="relative">
               <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -238,7 +238,7 @@
             </div>
           </div>
 
-          <div class="w-full sm:w-[340px] md:w-[390px] shrink-0">
+          <div class="w-full sm:w-[330px] md:w-[380px] shrink-0">
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">時間區間</label>
             <div class="grid grid-cols-2 gap-2">
               <div class="flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/30 focus-within:border-indigo-500 transition min-w-0">
@@ -267,7 +267,7 @@
             <!-- 已完成案件（一行 3 字：已完成 / 案件，無備註） -->
             <label class="cursor-pointer select-none shrink-0" title="檢視已完成案件">
               <input type="checkbox" id="chkIncludeCompleted" class="peer sr-only" />
-              <span class="flex items-center justify-center min-w-[66px] h-[48px] px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-600 peer-checked:text-white text-xs font-semibold leading-tight text-center whitespace-nowrap transition shadow-2xs">
+              <span class="flex items-center justify-center min-w-[64px] h-[46px] px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-600 peer-checked:text-white text-xs font-semibold leading-tight text-center whitespace-nowrap transition shadow-2xs">
                 已完成<br>案件
               </span>
             </label>
@@ -276,7 +276,7 @@
             <button
               type="button"
               id="btnShowUncompletedAll"
-              class="flex items-center justify-center min-w-[80px] h-[48px] px-2 py-1 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-2xs"
+              class="flex items-center justify-center min-w-[78px] h-[46px] px-2 py-1 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-2xs"
               title="列出全部未完成案件"
             >
               未完成<br>全部案件
@@ -286,7 +286,7 @@
             <button
               type="button"
               id="clearAllFiltersBtn"
-              class="flex items-center justify-center min-w-[56px] h-[48px] px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-2xs"
+              class="flex items-center justify-center min-w-[54px] h-[46px] px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-2xs"
               title="重設所有搜尋與篩選條件"
             >
               清除<br>篩選
@@ -296,7 +296,7 @@
             <button
               type="button"
               id="openAddModalBtn"
-              class="flex items-center justify-center min-w-[64px] h-[48px] px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold leading-tight text-center whitespace-nowrap shadow-xs transition shrink-0"
+              class="flex items-center justify-center min-w-[62px] h-[46px] px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold leading-tight text-center whitespace-nowrap shadow-xs transition shrink-0"
             >
               +新增<br>案件
             </button>
@@ -387,14 +387,12 @@
 
           <!-- 第一行（4 項）：已繳費｜副本（含金額 300）｜交辦單（搜尋下拉）｜已拍照（搜尋下拉） -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-start">
-            <!-- 1. 已繳費 -->
-            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none min-h-[46px]">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none min-h-[44px]">
               <input type="checkbox" id="chkPaid" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
               <span class="text-sm font-semibold text-slate-800">已繳費</span>
             </label>
 
-            <!-- 2. 副本（勾選後顯示副本金額，預設 300） -->
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1.5 min-h-[46px]">
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1.5 min-h-[44px]">
               <label class="flex items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" id="chkCopy" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 <span class="text-sm font-semibold text-slate-800">副本</span>
@@ -405,8 +403,7 @@
               </div>
             </div>
 
-            <!-- 3. 交辦單（勾選後出現關鍵字搜尋下拉選單，允許任意輸入） -->
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1.5 min-h-[46px]">
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1.5 min-h-[44px]">
               <label class="flex items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" id="chkWorkOrder" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 <span class="text-sm font-semibold text-slate-800">交辦單</span>
@@ -417,8 +414,7 @@
               </div>
             </div>
 
-            <!-- 4. 已拍照（縮短為單一關鍵字搜尋下拉，不限完全一致） -->
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1.5 min-h-[46px]">
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1.5 min-h-[44px]">
               <label class="flex items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" id="chkPhotographed" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 <span class="text-sm font-semibold text-slate-800">已拍照</span>
@@ -432,19 +428,19 @@
 
           <!-- 第二行（4 項）：等測量｜已出件｜完成｜鑑價費（空格） -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center">
-            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none min-h-[46px]">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none min-h-[44px]">
               <input type="checkbox" id="chkWaitingSurvey" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
               <span class="text-sm font-semibold text-slate-800">等測量</span>
             </label>
-            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none min-h-[46px]">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition select-none min-h-[44px]">
               <input type="checkbox" id="chkDispatched" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
               <span class="text-sm font-semibold text-slate-800">已出件</span>
             </label>
-            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 hover:border-emerald-400 cursor-pointer transition select-none min-h-[46px]">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 hover:border-emerald-400 cursor-pointer transition select-none min-h-[44px]">
               <input type="checkbox" id="chkCompleted" class="w-4 h-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500" />
               <span class="text-sm font-bold text-emerald-800">完成</span>
             </label>
-            <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/60 min-h-[46px]">
+            <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/60 min-h-[44px]">
               <label for="formAppraisalFee" class="text-xs font-bold text-slate-700 shrink-0">鑑價費</label>
               <input type="number" id="formAppraisalFee" min="0" step="1" placeholder="輸入金額" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
             </div>
@@ -485,7 +481,6 @@
 
           <!-- 進度其他（縮短 60% -> 約 40% 寬）＋ 暫緩（含暫緩到期日）＋ 撤案 -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
-            <!-- 其他（40% 寬度） -->
             <div class="sm:col-span-5 p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" id="chkProgressOther" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
@@ -496,7 +491,6 @@
               </div>
             </div>
 
-            <!-- 暫緩（勾選後出現暫緩到期日） -->
             <div class="sm:col-span-4 p-3 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" id="chkSuspended" class="w-4 h-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500" />
@@ -508,8 +502,7 @@
               </div>
             </div>
 
-            <!-- 撤案 -->
-            <label class="sm:col-span-3 flex items-center gap-2 p-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:border-rose-400 cursor-pointer transition select-none min-h-[48px]">
+            <label class="sm:col-span-3 flex items-center gap-2 p-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:border-rose-400 cursor-pointer transition select-none min-h-[46px]">
               <input type="checkbox" id="chkWithdrawn" class="w-4 h-4 rounded border-rose-400 text-rose-600 focus:ring-rose-500" />
               <span class="text-sm font-bold text-rose-800">撤案</span>
             </label>
@@ -560,7 +553,7 @@
 
             <div class="sm:col-span-5">
               <label class="block text-xs font-semibold text-indigo-700 mb-1">完整法院來文函號（自動產生）</label>
-              <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 min-h-[40px]">
+              <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 min-h-[38px]">
                 <span id="fullCourtCaseNoPreview" class="text-sm font-bold text-indigo-900 flex-1 break-all">請選擇地區並輸入股別與來文函號</span>
                 <button type="button" id="copyFullCourtNoBtn" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold shrink-0 transition" title="複製完整函號">
                   複製
@@ -571,7 +564,6 @@
             <div class="sm:col-span-4 space-y-1.5">
               <label for="formPaymentDeadline" class="block text-xs font-semibold text-rose-700 mb-1">繳費期限</label>
               <input type="date" id="formPaymentDeadline" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500" />
-              <!-- 超過繳費期限時出現「催繳函」勾選 -->
               <div id="dunningWrap" class="hidden px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50 flex items-center justify-between gap-2">
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                   <input type="checkbox" id="chkDunningSent" class="w-4 h-4 rounded border-rose-400 text-rose-600 focus:ring-rose-500" />
@@ -673,11 +665,11 @@
             <input type="text" id="formDebtor" placeholder="輸入債務人姓名" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
           </div>
 
-          <!-- 第七列：多筆標的區塊（地段、地號、土地持分、+增加標的、門牌、建號、建物持分） -->
+          <!-- 第七列：多筆標的區塊（地段、地號、土地持分、+增加標的、門牌、建號、建物持分、定位至國土） -->
           <div class="space-y-2.5">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between flex-wrap gap-2">
               <label class="text-xs font-bold text-slate-700">法拍標的資料</label>
-              <span class="text-xs text-slate-400">可點擊「+增加標的」新增多筆地段地號與建物持分</span>
+              <span class="text-xs text-slate-400">地段建議含鄉鎮市區（例：潮州鎮五魁段）以便「📍 定位至國土」</span>
             </div>
             <div id="targetsContainer" class="space-y-3"></div>
           </div>
@@ -735,7 +727,7 @@
   </div>
 
   <!-- ==================== Toast 提示容器 ==================== -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none max-w-md"></div>
 
   <!-- ==================== Firebase 與系統邏輯 ==================== -->
   <script type="module">
@@ -772,6 +764,8 @@
         };
     // =========================================================================
 
+    // 本機「國土測繪中心・地號自動定位」伺服器位址（搭配 nlsc_locate_test.py）
+    const NLSC_LOCAL_API = 'http://127.0.0.1:5000/api/locate';
     const PRESET_STAFF = ['王建銘', '王堯宇', '吳柏祥', '陳昶廷'];
 
     const state = {
@@ -811,6 +805,10 @@
         .replace(/'/g, '&#39;');
     }
 
+    function normalizeTai(str) {
+      return String(str || '').trim().replace(/台/g, '臺');
+    }
+
     function getCurrentRocYearMonth() {
       const now = new Date();
       return {
@@ -833,7 +831,6 @@
       return new Date(y, m - 1, d);
     }
 
-    // 計算「目標日 - 基準日」之日曆天數差
     function calcCalendarDayDiff(fromStr, toStr) {
       const dFrom = parseLocalDate(fromStr);
       const dTo = parseLocalDate(toStr);
@@ -898,7 +895,6 @@
       return [];
     }
 
-    // 取消連動：首頁「需會勘」僅依進度勾選「需會勘」決定
     function getEffectiveInspection(c) {
       const p = c.progress || {};
       return {
@@ -908,34 +904,139 @@
       };
     }
 
-    // 卡片右側 4 態繳費狀態標籤
     function getPaymentStatusBadge(c) {
       const p = c.progress || {};
       if (p.paid) {
-        return {
-          text: '已繳費',
-          cls: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-        };
+        return { text: '已繳費', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
       }
       if (c.dunningSent) {
-        return {
-          text: '已催繳',
-          cls: 'bg-purple-100 text-purple-800 border-purple-300',
-        };
+        return { text: '已催繳', cls: 'bg-purple-100 text-purple-800 border-purple-300' };
       }
       if (c.paymentDeadline) {
         const overdueDays = calcCalendarDayDiff(c.paymentDeadline, getTodayDateStr());
         if (overdueDays !== null && overdueDays > 0) {
-          return {
-            text: `逾期${overdueDays}天未繳`,
-            cls: 'bg-red-100 text-red-700 border-red-300 font-bold',
-          };
+          return { text: `逾期${overdueDays}天未繳`, cls: 'bg-red-100 text-red-700 border-red-300 font-bold' };
         }
       }
+      return { text: '未繳費', cls: 'bg-amber-50 text-amber-800 border-amber-300' };
+    }
+
+    // ==================== 國土測繪地號解析與自動定位 ====================
+    const CITY_REGEX = /(臺北市|新北市|桃園市|臺中市|臺南市|高雄市|基隆市|新竹市|嘉義市|新竹縣|苗栗縣|彰化縣|南投縣|雲林縣|嘉義縣|屏東縣|宜蘭縣|花蓮縣|臺東縣|澎湖縣|金門縣|連江縣)/;
+    const TOWN_REGEX = /^([一-龥]{1,4}[鄉鎮市區])/;
+
+    function normalizeLotNoForCompare(lotStr) {
+      let s = String(lotStr || '').trim().replace(/\s+/g, '').replace(/[－—]/g, '-').replace(/地號$/g, '');
+      if (!s) return '';
+      if (s.includes('-')) {
+        const [m, sub] = s.split('-', 2);
+        const mClean = m.replace(/^0+(?=\d)/, '');
+        const subClean = sub.replace(/^0+(?=\d)/, '');
+        if (!subClean || subClean === '0') return mClean;
+        return `${mClean}-${subClean}`;
+      }
+      return s.replace(/^0+(?=\d)/, '');
+    }
+
+    function parseTargetForNlsc(regionHint, targetObj) {
+      const secRaw = normalizeTai(targetObj?.section || '').replace(/\s+/g, '');
+      const addrRaw = normalizeTai(targetObj?.address || '').replace(/\s+/g, '');
+      let lotRaw = String(targetObj?.lotNo || '').trim().replace(/\s+/g, '').replace(/[－—]/g, '-').replace(/地號$/g, '');
+
+      // 1. 解析縣市
+      let city = '';
+      const cityMatchSec = secRaw.match(CITY_REGEX);
+      const cityMatchAddr = addrRaw.match(CITY_REGEX);
+      if (cityMatchSec) {
+        city = cityMatchSec[1];
+      } else if (cityMatchAddr) {
+        city = cityMatchAddr[1];
+      } else if (regionHint === '屏東') {
+        city = '屏東縣';
+      } else if (regionHint === '高雄') {
+        city = '高雄市';
+      }
+
+      // 2. 去掉縣市後解析鄉鎮市區與地段
+      let secRest = city ? secRaw.replace(city, '') : secRaw;
+      let addrRest = city ? addrRaw.replace(city, '') : addrRaw;
+
+      let town = '';
+      const townMatchSec = secRest.match(TOWN_REGEX);
+      if (townMatchSec) {
+        town = townMatchSec[1];
+        secRest = secRest.slice(town.length);
+      } else {
+        const townMatchAddr = addrRest.match(TOWN_REGEX);
+        if (townMatchAddr) {
+          town = townMatchAddr[1];
+        }
+      }
+
+      // 3. 若地段尾端黏著地號（如「五魁段663地號」），自動拆出地號
+      const embeddedLotMatch = secRest.match(/^(.+?段(?:.+?小段)?)(\d+(?:[-－—]\d+)?)(?:地號)?$/);
+      if (embeddedLotMatch) {
+        secRest = embeddedLotMatch[1];
+        if (!lotRaw) {
+          lotRaw = embeddedLotMatch[2].replace(/[－—]/g, '-');
+        }
+      }
+
+      let section = secRest.trim();
+      if (section && !section.endsWith('段')) {
+        section += '段';
+      }
+
+      // 僅取第一筆地號（若同格有多筆以逗號或頓號隔開）
+      const firstLot = lotRaw.split(/[、,，;；\s]+/).filter(Boolean)[0] || '';
+
       return {
-        text: '未繳費',
-        cls: 'bg-amber-50 text-amber-800 border-amber-300',
+        city: city || '高雄市',
+        town,
+        section,
+        lot_no: firstLot,
       };
+    }
+
+    async function triggerNlscLocate(regionHint, targetObj, btnEl) {
+      const payload = parseTargetForNlsc(regionHint, targetObj);
+      if (!payload.section || !payload.lot_no) {
+        showToast('請先填寫「地段」與「地號」後再進行國土定位', 'error');
+        return;
+      }
+      if (!payload.town) {
+        showToast(`找不到「鄉鎮市區」資訊（目前解析：${payload.city} ${payload.section} ${payload.lot_no}）。請於地段或門牌包含鄉鎮市區（例：潮州鎮五魁段）`, 'error');
+        return;
+      }
+
+      const originalHtml = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '⏳ 定位中...';
+      }
+      showToast(`送出定位：${payload.city}${payload.town}${payload.section} ${payload.lot_no}地號`, 'info');
+
+      try {
+        const resp = await fetch(NLSC_LOCAL_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.ok) {
+          showToast(`✅ 國土定位完成：${payload.city}${payload.town}${payload.section} ${payload.lot_no}`, 'success');
+        } else {
+          showToast(`定位中斷：${data.error || '請確認本機定位視窗狀態'}`, 'error');
+        }
+      } catch (err) {
+        console.error('國土定位連線失敗:', err);
+        showToast('無法連線至本機定位服務（127.0.0.1:5000），請確認已啟動 python nlsc_locate_test.py 並已開啟 CORS', 'error');
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalHtml;
+        }
+      }
     }
 
     function copyTextFallback(text) {
@@ -970,7 +1071,7 @@
       setTimeout(() => {
         toast.classList.add('translate-y-2', 'opacity-0');
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, 3600);
     }
 
     function showConfirmDialog(title, message, okLabel = '確認') {
@@ -1033,7 +1134,6 @@
         }
 
         const app = initializeApp(firebaseConfig);
-        // 啟用本機離線快取大幅省流量；若瀏覽器環境不支援則自動降級為標準連線
         try {
           state.db = initializeFirestore(app, {
             localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
@@ -1196,7 +1296,6 @@
       renderCaseList();
     }
 
-    // 1. 最上方：應出案日倒數提醒（剩餘不到 7 日曆天）
     function renderDueCountdownAlerts() {
       const section = document.getElementById('dueCountdownSection');
       const listEl = document.getElementById('dueCountdownList');
@@ -1244,7 +1343,7 @@
         const firstTarget = targets[0] ? `${targets[0].section || '—'} ${targets[0].lotNo || ''}`.trim() : '—';
 
         return `
-          <div data-case-id="${escapeHtml(c.id)}" class="due-alert-row px-4 sm:px-5 py-3 hover:bg-rose-100/70 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div data-case-id="${escapeHtml(c.id)}" class="due-alert-row px-4 sm:px-5 py-2.5 hover:bg-rose-100/70 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 text-sm">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold shadow-xs ${badgeCls}">
                 ${escapeHtml(badgeText)}（${escapeHtml(c.dueDate)}）
@@ -1268,7 +1367,6 @@
       });
     }
 
-    // 2. 第二區：需會勘特別提醒
     function renderInspectionAlerts() {
       const section = document.getElementById('inspectionAlertSection');
       const listEl = document.getElementById('inspectionAlertList');
@@ -1315,7 +1413,7 @@
         const firstTarget = targets[0] ? `${targets[0].section || '—'} ${targets[0].lotNo || ''}`.trim() : '—';
 
         return `
-          <div data-case-id="${escapeHtml(c.id)}" class="alert-case-row px-4 sm:px-5 py-3 hover:bg-orange-100/70 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div data-case-id="${escapeHtml(c.id)}" class="alert-case-row px-4 sm:px-5 py-2.5 hover:bg-orange-100/70 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 text-sm">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold shadow-xs ${dateBadgeClass}">
                 ${escapeHtml(dateLabel)}
@@ -1339,7 +1437,6 @@
       });
     }
 
-    // 3. 篩選按鈕樣式更新
     function renderFilterButtons() {
       document.querySelectorAll('.region-filter-btn').forEach((btn) => {
         const active = btn.dataset.region === state.selectedRegion;
@@ -1358,8 +1455,8 @@
       const uncompAllBtn = document.getElementById('btnShowUncompletedAll');
       if (uncompAllBtn) {
         uncompAllBtn.className = state.showUncompletedAll && !state.showCompletedMode
-          ? 'flex items-center justify-center min-w-[80px] h-[48px] px-2 py-1 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-bold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-xs'
-          : 'flex items-center justify-center min-w-[80px] h-[48px] px-2 py-1 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-2xs';
+          ? 'flex items-center justify-center min-w-[78px] h-[46px] px-2 py-1 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-bold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-xs'
+          : 'flex items-center justify-center min-w-[78px] h-[46px] px-2 py-1 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold leading-tight text-center whitespace-nowrap transition shrink-0 shadow-2xs';
       }
 
       const chkCompleted = document.getElementById('chkIncludeCompleted');
@@ -1369,7 +1466,6 @@
       if (clearKwBtn) clearKwBtn.classList.toggle('hidden', !state.searchKeyword);
     }
 
-    // 4. 案件列表（未選條件不列出任何資料；展開前隱藏債權人等明細；右側顯示繳費狀態＋收納按鍵）
     function renderCaseList() {
       const container = document.getElementById('caseListContainer');
       const countBadge = document.getElementById('caseCountBadge');
@@ -1415,7 +1511,6 @@
               ? 'bg-white border-slate-200 border-l-[6px] border-l-emerald-500 hover:border-indigo-300'
               : 'bg-white border-slate-200 hover:border-indigo-300';
 
-        // 展開後的日期摘要
         const datePills = [];
         if (c.issueDate) datePills.push(`<span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">發文：${escapeHtml(c.issueDate)}</span>`);
         if (c.paymentDeadline) datePills.push(`<span class="px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 text-xs font-medium">繳費期限：${escapeHtml(c.paymentDeadline)}</span>`);
@@ -1428,7 +1523,6 @@
         if (c.photoDate) datePills.push(`<span class="px-2.5 py-0.5 rounded-md bg-violet-50 text-violet-800 text-xs font-medium">拍照：${escapeHtml(c.photoDate)}</span>`);
         if (c.actualDueDate) datePills.push(`<span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-medium">實際出案：${escapeHtml(c.actualDueDate)}</span>`);
 
-        // 展開後的進度徽章
         const badges = [];
         if (insp.need) {
           const dtText = [insp.date || '未填日期', insp.time].filter(Boolean).join(' ');
@@ -1465,23 +1559,34 @@
         }
         if (p.completed) badges.push(`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">✓ 完成</span>`);
 
-        // 展開後的標的明細
+        // 展開後的各筆標的（後方附「📍 定位至國土」按鍵）
         const targetsHtml = targets.length > 0
           ? targets.map((t, idx) => `
-              <div class="text-sm text-slate-700 bg-slate-50/90 border border-slate-200/70 rounded-lg px-3 py-2 flex flex-wrap gap-x-4 gap-y-1">
-                ${targets.length > 1 ? `<span class="font-bold text-indigo-700">標的${idx + 1}</span>` : ''}
-                <span><strong class="text-slate-500">地段地號：</strong>${escapeHtml(t.section || '—')} ${escapeHtml(t.lotNo || '')}</span>
-                ${t.share ? `<span><strong class="text-slate-500">土地持分：</strong>${escapeHtml(t.share)}</span>` : ''}
-                ${t.address ? `<span><strong class="text-slate-500">門牌：</strong>${escapeHtml(t.address)}</span>` : ''}
-                ${t.buildingNo ? `<span><strong class="text-slate-500">建號：</strong>${escapeHtml(t.buildingNo)}</span>` : ''}
-                ${t.buildingShare ? `<span><strong class="text-slate-500">建物持分：</strong>${escapeHtml(t.buildingShare)}</span>` : ''}
+              <div class="text-sm text-slate-700 bg-slate-50/90 border border-slate-200/70 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                  ${targets.length > 1 ? `<span class="font-bold text-indigo-700">標的${idx + 1}</span>` : ''}
+                  <span><strong class="text-slate-500">地段地號：</strong>${escapeHtml(t.section || '—')} ${escapeHtml(t.lotNo || '')}</span>
+                  ${t.share ? `<span><strong class="text-slate-500">土地持分：</strong>${escapeHtml(t.share)}</span>` : ''}
+                  ${t.address ? `<span><strong class="text-slate-500">門牌：</strong>${escapeHtml(t.address)}</span>` : ''}
+                  ${t.buildingNo ? `<span><strong class="text-slate-500">建號：</strong>${escapeHtml(t.buildingNo)}</span>` : ''}
+                  ${t.buildingShare ? `<span><strong class="text-slate-500">建物持分：</strong>${escapeHtml(t.buildingShare)}</span>` : ''}
+                </div>
+                <button
+                  type="button"
+                  data-locate-case-id="${escapeHtml(c.id)}"
+                  data-locate-target-idx="${idx}"
+                  class="card-locate-btn shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition shadow-2xs"
+                  title="透過本機定位服務開啟國土測繪圖資服務雲並自動定位"
+                >
+                  📍 定位至國土
+                </button>
               </div>
             `).join('')
           : '<div class="text-sm text-slate-400">未填寫標的資料</div>';
 
         return `
           <article data-case-id="${escapeHtml(c.id)}" class="case-card rounded-2xl border shadow-xs p-4 sm:p-5 transition hover:shadow-md ${cardStyle}">
-            <!-- 收合時可見的標題列（點選左側開啟編輯；右側為繳費狀態與展開／收合按鍵） -->
+            <!-- 收合時可見的標題列 -->
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="case-open-trigger flex-1 min-w-0 cursor-pointer space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2">
@@ -1507,7 +1612,7 @@
 
               <!-- 右側：4 態繳費狀態標籤 ＋ 收納展開按鍵 -->
               <div class="flex items-center gap-2 shrink-0">
-                <span class="inline-flex items-center justify-center min-w-[92px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold ${payBadge.cls}">
+                <span class="inline-flex items-center justify-center min-w-[90px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold ${payBadge.cls}">
                   ${escapeHtml(payBadge.text)}
                 </span>
                 <button
@@ -1520,13 +1625,13 @@
               </div>
             </div>
 
-            <!-- 展開後才顯示：債權人、債務人、日期、標的與進度 -->
+            <!-- 展開後才顯示明細 -->
             <div class="${isExpanded ? '' : 'hidden'} mt-3.5 pt-3.5 border-t border-slate-200/80 space-y-3 case-open-trigger cursor-pointer">
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 text-sm sm:text-base">
-                <div><span class="text-xs sm:text-sm font-semibold text-slate-400">債權人：</span><span class="text-slate-800 font-semibold">${escapeHtml(c.creditor || '—')}</span></div>
-                ${c.creditorPhone ? `<div><span class="text-xs sm:text-sm font-semibold text-slate-400">電話：</span><span class="text-slate-700">${escapeHtml(c.creditorPhone)}</span></div>` : ''}
-                ${c.creditorAgent ? `<div><span class="text-xs sm:text-sm font-semibold text-slate-400">代理人：</span><span class="text-slate-700">${escapeHtml(c.creditorAgent)}</span></div>` : ''}
-                <div><span class="text-xs sm:text-sm font-semibold text-slate-400">債務人：</span><span class="text-slate-800 font-semibold">${escapeHtml(c.debtor || '—')}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 text-sm">
+                <div><span class="text-xs font-semibold text-slate-400">債權人：</span><span class="text-slate-800 font-semibold">${escapeHtml(c.creditor || '—')}</span></div>
+                ${c.creditorPhone ? `<div><span class="text-xs font-semibold text-slate-400">電話：</span><span class="text-slate-700">${escapeHtml(c.creditorPhone)}</span></div>` : ''}
+                ${c.creditorAgent ? `<div><span class="text-xs font-semibold text-slate-400">代理人：</span><span class="text-slate-700">${escapeHtml(c.creditorAgent)}</span></div>` : ''}
+                <div><span class="text-xs font-semibold text-slate-400">債務人：</span><span class="text-slate-800 font-semibold">${escapeHtml(c.debtor || '—')}</span></div>
               </div>
 
               ${datePills.length > 0 ? `<div class="flex flex-wrap items-center gap-1.5">${datePills.join('')}</div>` : ''}
@@ -1543,6 +1648,7 @@
         `;
       }).join('');
 
+      // 收納展開按鈕
       container.querySelectorAll('.case-toggle-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1556,6 +1662,19 @@
         });
       });
 
+      // 卡片內各筆標的「📍 定位至國土」按鈕（阻止冒泡避免開編輯窗）
+      container.querySelectorAll('.card-locate-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const c = state.cases.find((item) => item.id === btn.dataset.locateCaseId);
+          if (!c) return;
+          const targets = getNormalizedTargets(c);
+          const t = targets[Number(btn.dataset.locateTargetIdx)];
+          if (t) triggerNlscLocate(c.region, t, btn);
+        });
+      });
+
+      // 點擊開啟編輯
       container.querySelectorAll('.case-open-trigger').forEach((el) => {
         el.addEventListener('click', () => {
           const card = el.closest('.case-card');
@@ -1674,7 +1793,6 @@
       previewEl.textContent = fullNo || '請選擇地區並輸入股別與來文函號';
     }
 
-    // 繳費期限與「催繳函」動態顯示
     function syncPaymentDeadlineUI() {
       const deadline = document.getElementById('formPaymentDeadline').value;
       const dunningWrap = document.getElementById('dunningWrap');
@@ -1694,7 +1812,6 @@
       }
     }
 
-    // 債權人記憶（自動抓最新紀錄的電話與代理人，仍可修改）
     function getCreditorRecordMap() {
       const map = new Map();
       const sortedCases = [...state.cases].sort((a, b) => {
@@ -1764,7 +1881,6 @@
       });
     }
 
-    // 交辦單／已拍照 共用人員搜尋下拉選單（不限完全一致，預留自行輸入）
     function getAllStaffCandidates(extraField) {
       const set = new Set(PRESET_STAFF);
       state.cases.forEach((c) => {
@@ -1803,7 +1919,7 @@
       dropdown.classList.remove('hidden');
     }
 
-    // 多筆標的（含建物持分）
+    // 多筆標的（含建物持分與「📍 定位至國土」按鍵）
     function captureTargetsFromDOM() {
       const rows = document.querySelectorAll('#targetsContainer .target-row-card');
       if (rows.length === 0) return;
@@ -1825,14 +1941,25 @@
 
       container.innerHTML = state.formTargets.map((t, idx) => `
         <div class="target-row-card p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5" data-target-idx="${idx}">
-          ${idx > 0 ? `
-            <div class="flex items-center justify-between pb-1 border-b border-slate-200/80">
-              <span class="text-xs font-bold text-indigo-700">標的 ${idx + 1}</span>
-              <button type="button" data-remove-idx="${idx}" class="remove-target-btn px-2 py-0.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
-                移除此標的
+          <!-- 標的標題列：編號 ＋ 「📍 定位至國土」 ＋ 移除 -->
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80">
+            <span class="text-xs font-bold text-indigo-700">標的 ${idx + 1}</span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-modal-locate-idx="${idx}"
+                class="modal-locate-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition"
+                title="開啟國土測繪圖資服務雲並自動定位此筆標的"
+              >
+                📍 定位至國土
               </button>
+              ${idx > 0 ? `
+                <button type="button" data-remove-idx="${idx}" class="remove-target-btn px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
+                  移除此標的
+                </button>
+              ` : ''}
             </div>
-          ` : ''}
+          </div>
 
           <!-- 上排：地段｜地號｜土地持分｜(+增加標的) -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
@@ -1886,6 +2013,14 @@
           captureTargetsFromDOM();
           state.formTargets.splice(Number(btn.dataset.removeIdx), 1);
           renderTargetsContainer();
+        });
+      });
+
+      container.querySelectorAll('.modal-locate-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          captureTargetsFromDOM();
+          const t = state.formTargets[Number(btn.dataset.modalLocateIdx)];
+          if (t) triggerNlscLocate(state.formRegion, t, btn);
         });
       });
     }
@@ -1975,7 +2110,6 @@
       document.getElementById('formBasicOtherText').value = c.basicOtherText || '';
       document.getElementById('formBasicOtherWrap').classList.toggle('hidden', !c.hasBasicOther);
 
-      // 填入進度勾選
       const p = c.progress || {};
       document.getElementById('chkPaid').checked = Boolean(p.paid);
 
@@ -2106,7 +2240,6 @@
         creditorAgent: document.getElementById('formCreditorAgent').value.trim(),
         debtor: document.getElementById('formDebtor').value.trim(),
         targets: cleanTargets,
-        // 保留第一筆標的於頂層相容舊欄位
         section: firstT.section,
         lotNo: firstT.lotNo,
         share: firstT.share,
@@ -2120,7 +2253,7 @@
           copy: copyChecked,
           copyFee: copyChecked ? (copyFeeRaw === '' ? 300 : Number(copyFeeRaw)) : '',
           workOrder: workOrderChecked,
-          entered: workOrderChecked, // 相容舊欄位
+          entered: workOrderChecked,
           workOrderStaff: workOrderChecked ? document.getElementById('workOrderInput').value.trim() : '',
           photographed: photographedChecked,
           photographer: photographedChecked ? document.getElementById('photographerInput').value.trim() : '',
@@ -2187,6 +2320,132 @@
         console.error('刪除案件失敗:', err);
         showToast('刪除失敗：' + err.message, 'error');
       }
+    }
+
+    // ==================== 匯入智慧合併同一標的引擎 ====================
+    const SEPARATOR_LINE_REGEX = /^[\s\-－—─_=＝~～.．]+$/;
+    const INLINE_SEPARATOR_REGEX = /\r?\n\s*[\-－—─_=＝]{2,}\s*\r?\n|\s*[\-－—─_=＝]{3,}\s*/;
+
+    function isPureSeparatorLine(str) {
+      const s = String(str || '').trim();
+      return s.length >= 2 && SEPARATOR_LINE_REGEX.test(s);
+    }
+
+    function looksLikeAddressText(str) {
+      const s = String(str || '').trim();
+      if (!s) return false;
+      // 含路/街/巷/弄/鄰/里/村/樓/號，且不是純「xxx段xxx地號」
+      if (/地號$/.test(s)) return false;
+      return /[路街大道巷弄里村鄰樓]/.test(s) || (/號/.test(s) && !/段\s*\d+(?:[-－—]\d+)?\s*號?$/.test(s));
+    }
+
+    function extractSectionAndLotFromText(rawText) {
+      const cleaned = normalizeTai(rawText || '').replace(/\s+/g, '');
+      if (!cleaned) return { section: '', lotNo: '' };
+      // 匹配如「屏東縣潮州鎮五魁段663地號」、「三民區灣子內段123-4地號」、「五魁段663」
+      const m = cleaned.match(/^(.+?段(?:.+?小段)?)(\d+(?:[-－—]\d+)?)(?:地號)?$/);
+      if (m) {
+        return {
+          section: m[1].trim(),
+          lotNo: m[2].replace(/[－—]/g, '-').trim(),
+        };
+      }
+      return { section: cleaned, lotNo: '' };
+    }
+
+    function getCanonicalTargetKeys(targetObj) {
+      const secNorm = normalizeTai(targetObj.section || '').replace(/\s+/g, '');
+      const lotRaw = String(targetObj.lotNo || '').trim();
+      if (!lotRaw) return [];
+
+      // 抽出核心段名（移除縣市與鄉鎮市區，補「段」字），讓「屏東縣潮州鎮五魁段」與「五魁」能穩定匹配
+      let coreSec = secNorm;
+      const cityM = coreSec.match(CITY_REGEX);
+      if (cityM) coreSec = coreSec.replace(cityM[1], '');
+      const townM = coreSec.match(TOWN_REGEX);
+      if (townM) coreSec = coreSec.slice(townM[1].length);
+      if (coreSec && !coreSec.endsWith('段')) coreSec += '段';
+
+      const lots = lotRaw.split(/[、,，;；\s]+/).map(normalizeLotNoForCompare).filter(Boolean);
+      return lots.map((l) => `${coreSec}::${l}`);
+    }
+
+    function mergeFieldText(oldVal, newVal) {
+      const a = String(oldVal || '').trim();
+      const b = String(newVal || '').trim();
+      if (!a) return b;
+      if (!b) return a;
+      if (a === b || a.includes(b)) return a;
+      if (b.includes(a)) return b;
+      return `${a}、${b}`;
+    }
+
+    function pickBetterSection(oldSec, newSec) {
+      const a = normalizeTai(oldSec || '').trim();
+      const b = normalizeTai(newSec || '').trim();
+      if (!a) return b;
+      if (!b) return a;
+      // 優先保留包含縣市／鄉鎮市區且較完整的地段名稱
+      const score = (s) => (CITY_REGEX.test(s) ? 10 : 0) + (/[鄉鎮市區]/.test(s) ? 5 : 0) + (s.endsWith('段') ? 2 : 0) + s.length * 0.01;
+      return score(b) > score(a) ? b : a;
+    }
+
+    function mergeTargetIntoCase(caseRecord, incoming, forceAttachPrev) {
+      const hasAnyContent = Boolean(
+        incoming.section || incoming.lotNo || incoming.share ||
+        incoming.address || incoming.buildingNo || incoming.buildingShare
+      );
+      if (!hasAnyContent) return false;
+
+      const list = caseRecord.targets;
+      let targetToMerge = null;
+
+      // 情況 1：上方剛遇到虛線分隔列，或本列僅有門牌／建號（無地段地號）→ 直接併入上一筆標的
+      const isAddressOrBldgOnly = !incoming.section && !incoming.lotNo && Boolean(incoming.address || incoming.buildingNo || incoming.buildingShare);
+      if ((forceAttachPrev || isAddressOrBldgOnly) && list.length > 0) {
+        targetToMerge = list[list.length - 1];
+      }
+
+      // 情況 2：依「核心地段 + 正規化地號」比對既有標的（同一地號自動合併土地與建物門牌／建號）
+      if (!targetToMerge) {
+        const incomingKeys = getCanonicalTargetKeys(incoming);
+        if (incomingKeys.length > 0) {
+          targetToMerge = list.find((existing) => {
+            const existKeys = getCanonicalTargetKeys(existing);
+            return existKeys.some((ek) => incomingKeys.includes(ek));
+          }) || null;
+        }
+      }
+
+      // 情況 3：本列僅填地號未填地段，且地號與最後一筆標的相同
+      if (!targetToMerge && !incoming.section && incoming.lotNo && list.length > 0) {
+        const last = list[list.length - 1];
+        if (normalizeLotNoForCompare(last.lotNo) === normalizeLotNoForCompare(incoming.lotNo)) {
+          targetToMerge = last;
+        }
+      }
+
+      if (targetToMerge) {
+        targetToMerge.section = pickBetterSection(targetToMerge.section, incoming.section);
+        targetToMerge.lotNo = mergeFieldText(targetToMerge.lotNo, incoming.lotNo);
+        targetToMerge.share = mergeFieldText(targetToMerge.share, incoming.share);
+        targetToMerge.address = mergeFieldText(targetToMerge.address, incoming.address);
+        targetToMerge.buildingNo = mergeFieldText(targetToMerge.buildingNo, incoming.buildingNo);
+        targetToMerge.buildingShare = mergeFieldText(targetToMerge.buildingShare, incoming.buildingShare);
+        return true; // 回傳 true 表示已合併為同一標的
+      }
+
+      list.push(incoming);
+      return false;
+    }
+
+    function readRowField(rowObj, candidateNames) {
+      for (const name of candidateNames) {
+        if (rowObj[name] !== undefined && rowObj[name] !== null && String(rowObj[name]).trim() !== '') {
+          return String(rowObj[name]).trim();
+        }
+      }
+      return '';
     }
 
     // ==================== 匯入／匯出功能（SheetJS + JSON） ====================
@@ -2279,7 +2538,6 @@
 
       const wb = XLSX.utils.book_new();
 
-      // Sheet 1：案件總表
       const s1Headers = [
         '序號', '年度', '月份', '收文號', '完整法院來文函號', '地區', '估價單位', '債權人', '債務人',
         '繳費狀態', '應出案日', '實際出案日', '交辦單人員', '拍照人員', '鑑價費', '副本金額', '合計費用', '結案狀態'
@@ -2304,36 +2562,24 @@
       ws1['!cols'] = [{ wch: 6 }, { wch: 8 }, { wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 8 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 10 }];
       XLSX.utils.book_append_sheet(wb, ws1, '案件總表');
 
-      // Sheet 2：交辦單連動明細（使用公式直接參照「案件總表」）
       const s2Headers = ['序號', '收文號', '完整法院來文函號', '估價單位', '債權人', '債務人', '交辦單人員', '拍照人員', '應出案日', '繳費狀態', '合計費用', '結案狀態'];
       const s2Data = [s2Headers];
       list.forEach((_, idx) => {
         const r = idx + 2;
         s2Data.push([
-          { f: `案件總表!A${r}` },
-          { f: `案件總表!D${r}` },
-          { f: `案件總表!E${r}` },
-          { f: `案件總表!G${r}` },
-          { f: `案件總表!H${r}` },
-          { f: `案件總表!I${r}` },
-          { f: `案件總表!M${r}` },
-          { f: `案件總表!N${r}` },
-          { f: `案件總表!K${r}` },
-          { f: `案件總表!J${r}` },
-          { f: `案件總表!Q${r}` },
-          { f: `案件總表!R${r}` },
+          { f: `案件總表!A${r}` }, { f: `案件總表!D${r}` }, { f: `案件總表!E${r}` },
+          { f: `案件總表!G${r}` }, { f: `案件總表!H${r}` }, { f: `案件總表!I${r}` },
+          { f: `案件總表!M${r}` }, { f: `案件總表!N${r}` }, { f: `案件總表!K${r}` },
+          { f: `案件總表!J${r}` }, { f: `案件總表!Q${r}` }, { f: `案件總表!R${r}` },
         ]);
       });
       const ws2 = XLSX.utils.aoa_to_sheet(s2Data);
       ws2['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 10 }];
       XLSX.utils.book_append_sheet(wb, ws2, '交辦單明細');
 
-      // Sheet 3：各單位成果統計（公式連動 Sheet 1）
       const lastRow = list.length + 1;
       const units = ['立固（鄭估）', '立固（林估）', '立固（黃估）', '詠耀', '兆豐'];
-      const s3Data = [
-        ['估價單位', '案件數', '已完成數', '鑑價費合計', '副本費合計', '總費用合計'],
-      ];
+      const s3Data = [['估價單位', '案件數', '已完成數', '鑑價費合計', '副本費合計', '總費用合計']];
       units.forEach((u, idx) => {
         const r = idx + 2;
         s3Data.push([
@@ -2345,7 +2591,6 @@
           { f: `D${r}+E${r}` },
         ]);
       });
-      const sumR = units.length + 2;
       s3Data.push([
         '總計（全體案件）',
         { f: `COUNTA(案件總表!$A$2:$A$${lastRow})` },
@@ -2374,15 +2619,15 @@
         '地段', '地號', '土地持分', '門牌', '建號', '建物持分', '備註'
       ];
       const sample = [
-        115, 12, 'H1201', '丁', '80244', '屏東', '', '兆豐',
+        115, 12, 'H1201', '丁', '75524', '屏東', '', '兆豐',
         '2026-12-01', '2026-12-10', '', '2026-12-25', '', '',
-        '臺灣銀行', '07-1234567', '王專員', '陳某某',
-        '崇蘭段', '123-4', '1/1', '屏東市某某路1號', '567', '1/1', ''
+        '臺灣銀行', '07-1234567', '王專員', '王盛傑',
+        '屏東縣潮州鎮五魁段', '663', '全部', '屏東縣潮州鎮五魁里太平路362巷2弄12號', '152', '全部', ''
       ];
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
       forceTextColumns(ws, [2, 4, 15, 19, 20, 22, 23]);
-      ws['!cols'] = headers.map(() => ({ wch: 15 }));
+      ws['!cols'] = headers.map(() => ({ wch: 16 }));
       XLSX.utils.book_append_sheet(wb, ws, '匯入範本');
       XLSX.writeFile(wb, '法拍案件匯入範本.xlsx');
       showToast('已下載匯入範本（.xlsx）', 'info');
@@ -2412,6 +2657,7 @@
       try {
         const ext = file.name.split('.').pop().toLowerCase();
         let recordsToCreate = [];
+        let mergedTargetCount = 0;
 
         if (ext === 'json') {
           const text = await file.text();
@@ -2433,67 +2679,172 @@
           const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
           if (rows.length === 0) throw new Error('檔案內無資料列');
 
-          // 依（年度＋收文號＋來文函號）自動合併多筆標的為同一案件
           const grouped = new Map();
           const { rocYear, month } = getCurrentRocYearMonth();
+          let lastCaseKey = null;
+          let sawSeparatorRow = false;
 
           rows.forEach((r, idx) => {
-            const y = Number(r['年度']) || rocYear;
-            const m = Number(r['月份']) || month;
-            const receiptNo = String(r['收文號'] || '').trim();
-            const division = String(r['股別'] || '').trim().replace(/股$/, '');
-            const caseNo = String(r['來文函號'] || r['案號'] || '').trim();
-            const region = String(r['地區'] || '高雄').includes('屏東') ? '屏東' : '高雄';
-            const subRegion = region === '高雄' ? (String(r['法院轄區'] || '').includes('橋頭') ? '橋頭' : '高雄') : '';
-            const rawUnit = String(r['估價單位'] || r['單位'] || '立固（鄭估）').trim();
-            const presetUnits = ['立固（鄭估）', '立固（林估）', '立固（黃估）', '詠耀', '兆豐'];
-            const unit = presetUnits.includes(rawUnit) ? rawUnit : '其他';
-            const unitCustom = unit === '其他' ? (rawUnit === '其他' ? '' : rawUnit) : '';
+            // 檢查是否整列僅為虛線分隔列（例：--------）
+            const nonEmptyVals = Object.values(r).map((v) => String(v || '').trim()).filter(Boolean);
+            if (nonEmptyVals.length === 0) return;
+            if (nonEmptyVals.every((v) => isPureSeparatorLine(v))) {
+              sawSeparatorRow = true;
+              return;
+            }
+
+            // 支援完整案號字串解析（如「115年司執字075524號」）
+            let rawYear = readRowField(r, ['年度']);
+            let rawCaseNo = readRowField(r, ['來文函號', '案號', '字號']);
+            if (rawCaseNo) {
+              const fullMatch = rawCaseNo.match(/(\d{2,3})年?司執(?:[一-龥])?字第?(\d+)號?/);
+              if (fullMatch) {
+                if (!rawYear) rawYear = fullMatch[1];
+                rawCaseNo = fullMatch[2];
+              }
+            }
+
+            const y = Number(rawYear) || rocYear;
+            const m = Number(readRowField(r, ['月份'])) || month;
+            const receiptNo = readRowField(r, ['收文號']);
+            const division = readRowField(r, ['股別']).replace(/股$/, '');
+            const caseNo = rawCaseNo;
+
+            // 解析標的（支援法院土地附表分欄、建物附表「基地坐落 / ---- / 建物門牌」單欄或上下列）
+            const cityCol = normalizeTai(readRowField(r, ['縣市']));
+            const townCol = normalizeTai(readRowField(r, ['鄉鎮市區', '鄉鎮', '區']));
+            const subSecCol = normalizeTai(readRowField(r, ['小段']));
+            let sectionRaw = readRowField(r, ['地段', '段', '段別']);
+            let lotNoRaw = readRowField(r, ['地號']);
+            let addressRaw = readRowField(r, ['門牌', '建物門牌', '地址', '建物坐落門牌']);
+            const buildingNo = readRowField(r, ['建號', '建物建號']);
+            const sittingCombined = readRowField(r, ['基地坐落', '土地坐落', '坐落', '基地坐落/建物門牌', '基地坐落／建物門牌']);
+
+            // 處理儲存格內含虛線分隔（上方為地號／基地坐落，下方為同一標的之建物門牌）
+            const splitCandidates = [sittingCombined, sectionRaw, lotNoRaw].filter((v) => v && INLINE_SEPARATOR_REGEX.test(v));
+            if (splitCandidates.length > 0) {
+              const parts = splitCandidates[0].split(INLINE_SEPARATOR_REGEX).map((s) => s.trim()).filter(Boolean);
+              if (parts.length >= 2) {
+                const topParsed = extractSectionAndLotFromText(parts[0]);
+                if (topParsed.section) sectionRaw = topParsed.section;
+                if (topParsed.lotNo) lotNoRaw = topParsed.lotNo;
+                if (!addressRaw) addressRaw = parts.slice(1).join(' ');
+              }
+            } else if (sittingCombined) {
+              if (looksLikeAddressText(sittingCombined)) {
+                if (!addressRaw) addressRaw = sittingCombined;
+              } else {
+                const parsedSit = extractSectionAndLotFromText(sittingCombined);
+                if (parsedSit.section && !sectionRaw) sectionRaw = parsedSit.section;
+                if (parsedSit.lotNo && !lotNoRaw) lotNoRaw = parsedSit.lotNo;
+              }
+            }
+
+            // 若「地段」或「地號」欄因分隔線換列而誤放了門牌地址，自動轉移至門牌欄
+            if (!addressRaw && looksLikeAddressText(sectionRaw)) {
+              addressRaw = sectionRaw;
+              sectionRaw = '';
+            }
+            if (!addressRaw && looksLikeAddressText(lotNoRaw)) {
+              addressRaw = lotNoRaw;
+              lotNoRaw = '';
+            }
+
+            // 組合完整地段（縣市 + 鄉鎮市區 + 段 + 小段）
+            let section = normalizeTai(sectionRaw);
+            if (section && !section.endsWith('段') && !subSecCol) {
+              section += '段';
+            }
+            if (subSecCol) {
+              const cleanSub = subSecCol.endsWith('小段') ? subSecCol : `${subSecCol}小段`;
+              if (!section.includes(cleanSub)) {
+                section = `${section.endsWith('段') ? section : section + '段'}${cleanSub}`;
+              }
+            }
+            if (townCol && section && !section.includes(townCol)) {
+              section = `${townCol}${section}`;
+            }
+            if (cityCol && section && !section.includes(cityCol)) {
+              section = `${cityCol}${section}`;
+            }
+
+            // 若 section 裡仍黏著地號，再拆一次
+            const secLotSplit = extractSectionAndLotFromText(section);
+            if (secLotSplit.lotNo) {
+              section = secLotSplit.section;
+              if (!lotNoRaw) lotNoRaw = secLotSplit.lotNo;
+            }
+
+            const lotNo = String(lotNoRaw || '').replace(/地號$/g, '').replace(/[－—]/g, '-').trim();
+
+            // 智慧判斷「土地持分」與「建物持分」
+            let landShare = readRowField(r, ['土地持分', '土地權利範圍']);
+            let bldgShare = readRowField(r, ['建物持分', '建物權利範圍']);
+            const genericShare = readRowField(r, ['權利範圍', '持分']);
+            const isBuildingRow = Boolean(buildingNo || addressRaw || readRowField(r, ['建物面積', '建築式樣', '樓層']));
+            if (genericShare) {
+              if (isBuildingRow && !bldgShare) {
+                bldgShare = genericShare;
+              } else if (!landShare) {
+                landShare = genericShare;
+              }
+            }
 
             const targetObj = {
-              section: String(r['地段'] || '').trim(),
-              lotNo: String(r['地號'] || '').trim(),
-              share: String(r['土地持分'] || r['持分'] || '').trim(),
-              address: String(r['門牌'] || '').trim(),
-              buildingNo: String(r['建號'] || '').trim(),
-              buildingShare: String(r['建物持分'] || '').trim(),
+              section,
+              lotNo,
+              share: landShare,
+              address: addressRaw,
+              buildingNo,
+              buildingShare: bldgShare,
             };
 
-            const key = (caseNo || receiptNo) ? `${y}_${receiptNo}_${caseNo}` : `row_${idx}`;
+            // 判斷歸屬案件：若有案號／收文號則依案號分組；若空白則自動歸入上一筆案件（方便法院建物附表接續匯入）
+            let key = '';
+            if (caseNo || receiptNo) {
+              key = `${y}_${receiptNo}_${caseNo}`;
+            } else if (lastCaseKey) {
+              key = lastCaseKey;
+            } else {
+              key = `row_${idx}`;
+            }
+
             if (!grouped.has(key)) {
-              const basicOtherText = String(r['備註'] || r['基本備註'] || '').trim();
-              grouped.set(key, {
+              const regionRaw = readRowField(r, ['地區']) || cityCol || section || addressRaw;
+              const region = regionRaw.includes('屏東') ? '屏東' : '高雄';
+              const subRegion = region === '高雄' ? (readRowField(r, ['法院轄區']).includes('橋頭') ? '橋頭' : '高雄') : '';
+              const rawUnit = readRowField(r, ['估價單位', '單位']) || '立固（鄭估）';
+              const presetUnits = ['立固（鄭估）', '立固（林估）', '立固（黃估）', '詠耀', '兆豐'];
+              const unit = presetUnits.includes(rawUnit) ? rawUnit : '其他';
+              const unitCustom = unit === '其他' ? (rawUnit === '其他' ? '' : rawUnit) : '';
+              const basicOtherText = readRowField(r, ['備註', '基本備註']);
+
+              const newCase = {
                 year: y,
                 month: m,
                 receiptNo,
                 division,
                 caseNo,
                 fullCourtCaseNo: buildFullCourtCaseNo(region, subRegion, y, division, caseNo),
-                paymentDeadline: String(r['繳費期限'] || '').trim(),
+                paymentDeadline: readRowField(r, ['繳費期限']),
                 dunningSent: false,
                 region,
                 subRegion,
                 courtName: getCourtName(region, subRegion),
                 unit,
                 unitCustom,
-                issueDate: String(r['發文日期'] || '').trim(),
-                paymentDate: String(r['繳費日期'] || '').trim(),
-                dueDate: String(r['應出案日'] || '').trim(),
-                inspectionDate: String(r['會勘日期'] || '').trim(),
-                inspectionTime: String(r['會勘時間'] || '').trim(),
+                issueDate: readRowField(r, ['發文日期']),
+                paymentDate: readRowField(r, ['繳費日期']),
+                dueDate: readRowField(r, ['應出案日']),
+                inspectionDate: readRowField(r, ['會勘日期']),
+                inspectionTime: readRowField(r, ['會勘時間']),
                 photoDate: '',
                 actualDueDate: '',
-                creditor: String(r['債權人'] || '').trim(),
-                creditorPhone: String(r['電話'] || '').trim(),
-                creditorAgent: String(r['代理人'] || '').trim(),
-                debtor: String(r['債務人'] || '').trim(),
-                targets: [targetObj],
-                section: targetObj.section,
-                lotNo: targetObj.lotNo,
-                share: targetObj.share,
-                address: targetObj.address,
-                buildingNo: targetObj.buildingNo,
-                buildingShare: targetObj.buildingShare,
+                creditor: readRowField(r, ['債權人']),
+                creditorPhone: readRowField(r, ['電話', '債權人電話']),
+                creditorAgent: readRowField(r, ['代理人']),
+                debtor: readRowField(r, ['債務人', '財產所有人', '所有人']),
+                targets: [],
                 hasBasicOther: Boolean(basicOtherText),
                 basicOtherText,
                 progress: {
@@ -2506,18 +2857,41 @@
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
                 createdAtMs: Date.now() + idx,
-              });
+              };
+
+              mergeTargetIntoCase(newCase, targetObj, false);
+              grouped.set(key, newCase);
+              lastCaseKey = key;
             } else {
-              grouped.get(key).targets.push(targetObj);
+              const existingCase = grouped.get(key);
+              const didMerge = mergeTargetIntoCase(existingCase, targetObj, sawSeparatorRow);
+              if (didMerge) mergedTargetCount += 1;
+              // 補齊債務人／債權人（若第一列漏填）
+              if (!existingCase.debtor) existingCase.debtor = readRowField(r, ['債務人', '財產所有人', '所有人']);
+              if (!existingCase.creditor) existingCase.creditor = readRowField(r, ['債權人']);
             }
+
+            sawSeparatorRow = false;
           });
 
-          recordsToCreate = Array.from(grouped.values());
+          recordsToCreate = Array.from(grouped.values()).map((c) => {
+            const firstT = c.targets[0] || { section: '', lotNo: '', share: '', address: '', buildingNo: '', buildingShare: '' };
+            return {
+              ...c,
+              section: firstT.section,
+              lotNo: firstT.lotNo,
+              share: firstT.share,
+              address: firstT.address,
+              buildingNo: firstT.buildingNo,
+              buildingShare: firstT.buildingShare,
+            };
+          });
         }
 
+        const mergeNote = mergedTargetCount > 0 ? `\n（已自動識別並合併同一標的共 ${mergedTargetCount} 處）` : '';
         const ok = await showConfirmDialog(
           '確認匯入案件',
-          `已解析檔案「${file.name}」，共計 ${recordsToCreate.length} 筆案件。\n確定要匯入至雲端資料庫嗎？`,
+          `已解析檔案「${file.name}」，共計 ${recordsToCreate.length} 筆案件。${mergeNote}\n確定要匯入至雲端資料庫嗎？`,
           '確認匯入'
         );
         if (!ok) return;
@@ -2525,7 +2899,7 @@
         for (const rec of recordsToCreate) {
           await addDoc(getCasesCollection(), rec);
         }
-        showToast(`成功匯入 ${recordsToCreate.length} 筆法拍案件`);
+        showToast(`成功匯入 ${recordsToCreate.length} 筆法拍案件${mergedTargetCount > 0 ? `（合併 ${mergedTargetCount} 處同標的）` : ''}`);
       } catch (err) {
         console.error('匯入失敗:', err);
         showToast('匯入失敗：' + err.message, 'error');
@@ -2536,7 +2910,6 @@
 
     // ==================== 事件綁定 ====================
     function bindEvents() {
-      // 頂部「匯入／匯出」與「其他」選單
       document.getElementById('ioMenuBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleDropdownMenu('ioMenuDropdown', 'ioMenuArrow', 'ioMenuBtn');
@@ -2575,7 +2948,6 @@
       });
       document.getElementById('backToForeclosureBtn')?.addEventListener('click', () => switchModule('foreclosure'));
 
-      // 點擊外部收合各下拉選單
       document.addEventListener('click', (e) => {
         if (!document.getElementById('otherMenuContainer')?.contains(e.target) &&
             !document.getElementById('ioMenuContainer')?.contains(e.target)) {
@@ -2592,7 +2964,6 @@
         }
       });
 
-      // 首頁雙提醒區展開／收合
       document.getElementById('dueCountdownHeader')?.addEventListener('click', () => {
         state.dueCountdownExpanded = !state.dueCountdownExpanded;
         renderDueCountdownAlerts();
@@ -2602,7 +2973,6 @@
         renderInspectionAlerts();
       });
 
-      // 首頁搜尋與時間區間
       document.getElementById('searchKeyword')?.addEventListener('input', (e) => {
         state.searchKeyword = e.target.value;
         renderFilterButtons();
@@ -2623,7 +2993,6 @@
         renderCaseList();
       });
 
-      // 「已完成案件」與「未完成全部案件」與「清除篩選」
       document.getElementById('chkIncludeCompleted')?.addEventListener('change', (e) => {
         state.showCompletedMode = e.target.checked;
         if (state.showCompletedMode) {
@@ -2654,7 +3023,6 @@
         renderAll();
       });
 
-      // 地區（2選1）與單位（6選1）
       document.querySelectorAll('.region-filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const val = btn.dataset.region;
@@ -2672,14 +3040,12 @@
         });
       });
 
-      // 彈窗開關與表單送出
       document.getElementById('openAddModalBtn')?.addEventListener('click', openAddModal);
       document.getElementById('closeCaseModalBtn')?.addEventListener('click', closeCaseModal);
       document.getElementById('cancelCaseModalBtn')?.addEventListener('click', closeCaseModal);
       document.getElementById('caseForm')?.addEventListener('submit', handleCaseFormSubmit);
       document.getElementById('deleteCaseBtn')?.addEventListener('click', handleDeleteCase);
 
-      // 彈窗內法院來文函號與繳費期限／催繳函
       document.getElementById('formYear')?.addEventListener('change', updateFullCourtCaseNoPreview);
       document.getElementById('formDivision')?.addEventListener('input', updateFullCourtCaseNoPreview);
       document.getElementById('formCaseNo')?.addEventListener('input', updateFullCourtCaseNoPreview);
@@ -2690,7 +3056,6 @@
       document.getElementById('formPaymentDeadline')?.addEventListener('change', syncPaymentDeadlineUI);
       document.getElementById('chkDunningSent')?.addEventListener('change', syncPaymentDeadlineUI);
 
-      // 彈窗內地區、高雄子選項、估價單位按鈕
       document.querySelectorAll('.form-region-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.formRegion = btn.dataset.formRegion;
@@ -2710,19 +3075,16 @@
         });
       });
 
-      // 債權人記憶下拉＋自動帶入電話與代理人
       document.getElementById('formCreditor')?.addEventListener('focus', renderCreditorDropdown);
       document.getElementById('formCreditor')?.addEventListener('input', (e) => {
         renderCreditorDropdown();
         applyCreditorAutoFill(e.target.value);
       });
 
-      // 基本資料其他備註
       document.getElementById('formHasBasicOther')?.addEventListener('change', (e) => {
         document.getElementById('formBasicOtherWrap').classList.toggle('hidden', !e.target.checked);
       });
 
-      // 進度區互動欄位：副本、交辦單、已拍照、需會勘、其他、暫緩
       document.getElementById('chkCopy')?.addEventListener('change', (e) => {
         const wrap = document.getElementById('copyFeeWrap');
         const feeInput = document.getElementById('formCopyFee');
@@ -2766,12 +3128,11 @@
         document.getElementById('suspendDateWrap').classList.toggle('hidden', !e.target.checked);
       });
 
-      // 自訂確認視窗
       document.getElementById('confirmCancelBtn')?.addEventListener('click', () => closeConfirmDialog(false));
       document.getElementById('confirmOkBtn')?.addEventListener('click', () => closeConfirmDialog(true));
     }
 
-    // ==================== 啟動系統（防呆保護，確保一定會執行連線） ====================
+    // ==================== 啟動系統 ====================
     try {
       bindEvents();
     } catch (err) {

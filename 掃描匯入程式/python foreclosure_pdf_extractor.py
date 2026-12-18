@@ -1,5 +1,6 @@
 import gc
 import io
+import os
 import re
 import threading
 import time
@@ -9,7 +10,7 @@ import fitz  # PyMuPDF
 import xlwt
 from flask import Flask, jsonify, render_template_string, request, send_file
 
-# 嘗試載入 openpyxl（若已安裝則同時支援匯出 .xlsx，便於前端 ExcelJS/SheetJS 匯入）
+# 嘗試載入 openpyxl（支援匯出 .xlsx 以及讀取／自動建立 scan_rules.xlsx 規則表）
 try:
     import openpyxl
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -17,7 +18,7 @@ try:
 except ImportError:
     OPENPYXL_AVAILABLE = False
 
-# 嘗試載入影像前處理套件（解決手機 JPG 旋轉、PNG 透明底與低解析度模糊）
+# 嘗試載入影像前處理套件
 try:
     from PIL import Image, ImageEnhance, ImageOps
     PIL_AVAILABLE = True
@@ -38,16 +39,21 @@ except Exception as exc:
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # 上限 200MB
 
-# 純記憶體儲存區（絕不寫入硬碟）
+# 外部規則表路徑（與程式同資料夾，僅存關鍵字規則、不含任何個資）
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+RULES_XLSX_PATH = os.path.join(BASE_DIR, "scan_rules.xlsx")
+
+# 純記憶體儲存區（上傳文件絕不寫入硬碟）
 MEMORY_STORE = {}
 OCR_DEBUG_STORE = {}
 TASKS_STORE = {}
 STATE_LOCK = threading.Lock()
+RULES_CACHE = {"mtime": -1, "data": None}
 
 ALLOWED_PDF_EXTS = (".pdf",)
 ALLOWED_IMG_EXTS = (".jpg", ".jpeg", ".png")
 
-# 嚴格對應「法拍管理系統」新增案件表單之 25 個匯出欄位
+# 嚴格對應「法拍管理系統」新增案件表單之 26 個匯出欄位（新增「繳費期限」）
 TARGET_FIELDS = [
     ("year", "年度"),
     ("month", "月份"),
@@ -55,6 +61,7 @@ TARGET_FIELDS = [
     ("division", "股別"),
     ("case_no", "來文函號"),
     ("full_case_no", "完整法院來文函號"),
+    ("payment_deadline", "繳費期限"),
     ("region", "地區"),
     ("court_jurisdiction", "法院轄區"),
     ("appraisal_unit", "估價單位"),
@@ -76,7 +83,6 @@ TARGET_FIELDS = [
     ("other_note", "其他"),
 ]
 
-# 臺灣 22 縣市（供附表語意校正）
 TAIWAN_COUNTIES = (
     "臺北市", "台北市", "新北市", "桃園市", "臺中市", "台中市", "臺南市", "台南市",
     "高雄市", "基隆市", "新竹市", "嘉義市", "新竹縣", "苗栗縣", "彰化縣", "南投縣",
@@ -85,6 +91,325 @@ TAIWAN_COUNTIES = (
 )
 
 COLON_FLEX = r"[\s：:;；\.．]*"
+
+# ==================== 預設規則表定義（自動生成 scan_rules.xlsx 用） ====================
+DEFAULT_TEXT_RULES = [
+    # (規則類型, 比對關鍵字(支援*代表任意單字), 替換結果, 備註)
+    ("債權人別名", "倩耀人", "債權人", "OCR 常見誤判 -> 視為債權人"),
+    ("債權人別名", "倩*人", "債權人", "萬用字元 * 代表任意 1 字"),
+    ("債權人別名", "*耀人", "債權人", "萬用字元 * 代表任意 1 字（自動排除所有權人）"),
+    ("債權人別名", "倩槿人", "債權人", "OCR 常見誤判 -> 視為債權人"),
+    ("債權人別名", "*槿人", "債權人", "萬用字元 * 代表任意 1 字（自動排除所有權人）"),
+    ("排除字眼", "寄送地址:", "", "自動排除半形／全形冒號「寄送地址:」「寄送地址：」"),
+    ("一般替換", "司熟", "司執", "修正 OCR 將「司執」誤認成「司熟」"),
+    ("一般替換", "民熟", "民執", "修正 OCR 將「民執」誤認成「民熟」"),
+]
+
+DEFAULT_UNIT_RULES = [
+    # (優先順序, 位置條件, 錨點關鍵字, 比對關鍵字, 對應估價單位, 備註)
+    (1, "錨點前方", "估價師,事務所", "兆豐", "兆豐", "估價師／事務所前方出現兆豐"),
+    (2, "錨點前方", "估價師,事務所", "詠曜,詠耀,綠景", "詠耀", "估價師／事務所前方出現詠曜或綠景"),
+    (3, "錨點後方", "立固", "黃,珮,榛", "立固（黃估）", "立固後方出現黃／珮／榛"),
+    (4, "錨點後方", "立固", "鄭,清,中", "立固（鄭估）", "立固後方出現鄭／清／中"),
+    (5, "錨點後方", "立固", "林,志", "立固（林估）", "立固後方出現林／志"),
+    (6, "錨點後方", "估價師,事務所", "黃,珮,榛", "立固（黃估）", "估價師／事務所後方出現黃／珮／榛"),
+    (7, "錨點後方", "估價師,事務所", "鄭,中", "立固（鄭估）", "估價師／事務所後方出現鄭／中（避開蘇文清之清字）"),
+    (8, "錨點後方", "估價師,事務所", "林,志", "立固（林估）", "估價師／事務所後方出現林／志"),
+    (9, "錨點後方", "估價師,事務所", "蘇,文", "兆豐", "估價師／事務所後方出現蘇／文"),
+    (10, "錨點後方", "估價師,事務所", "蔡,忠,宗", "詠耀", "估價師／事務所後方出現蔡／忠／宗"),
+    (11, "錨點後方", "估價師,事務所", "清", "立固（鄭估）", "僅剩「清」字時之備援（可依需求改為兆豐）"),
+    (12, "全文包含", "", "立固", "立固（鄭估）", "僅出現立固未見估價師姓名時之預設"),
+]
+
+DEFAULT_PARAM_RULES = [
+    # (設定項目, 關鍵字清單(逗號分隔), 說明)
+    ("繳費期限觸發詞", "文到,繳納費用,繳納鑑定費,預繳費用", "內文出現這些詞時，自動擷取對應之「N日內」填入繳費期限"),
+    ("受文者轉查內文詞", "行文單位,如正副本,如列", "受文者出現這些詞時，改掃描全文含估價師／事務所之段落判定單位"),
+]
+
+
+def _split_keywords(val: str) -> list:
+    if not val:
+        return []
+    parts = re.split(r"[,，、;；\n]+", str(val))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _wildcard_to_regex(pattern_str: str) -> str:
+    """將規則表內的關鍵字（支援 * 單字萬用字元、全半形冒號）轉為正則表達式"""
+    s = unicodedata.normalize("NFKC", str(pattern_str or "")).strip()
+    if not s:
+        return ""
+    tokens = []
+    for ch in s:
+        if ch in ("*", "＊"):
+            tokens.append(r"[\u4e00-\u9fffA-Za-z0-9]")
+        elif ch in (":", "："):
+            tokens.append(r"[：:]")
+        else:
+            tokens.append(re.escape(ch))
+    return r"\s*".join(tokens)
+
+
+def _build_default_rules_dict() -> dict:
+    return {
+        "text_rules": [
+            {"rule_type": r[0], "pattern": r[1], "replacement": r[2], "note": r[3]}
+            for r in DEFAULT_TEXT_RULES
+        ],
+        "unit_rules": [
+            {
+                "priority": int(r[0]),
+                "position": r[1],
+                "anchors": _split_keywords(r[2]),
+                "keywords": _split_keywords(r[3]),
+                "unit": r[4],
+                "note": r[5],
+            }
+            for r in DEFAULT_UNIT_RULES
+        ],
+        "deadline_triggers": _split_keywords(DEFAULT_PARAM_RULES[0][1]),
+        "recipient_fallback_triggers": _split_keywords(DEFAULT_PARAM_RULES[1][1]),
+        "source": "內建預設規則",
+    }
+
+
+def _create_rules_xlsx_workbook() -> "openpyxl.Workbook":
+    wb = openpyxl.Workbook()
+    thin = Side(border_style="thin", color="CBD5E1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    header_fill = PatternFill(start_color="1E3A8A", end_color="1E3A8A", fill_type="solid")
+    header_font = Font(name="微軟正黑體", size=11, bold=True, color="FFFFFF")
+    cell_font = Font(name="微軟正黑體", size=11)
+
+    def _fill_sheet(ws, headers, rows, widths):
+        ws.row_dimensions[1].height = 26
+        for c_idx, h in enumerate(headers, start=1):
+            cell = ws.cell(row=1, column=c_idx, value=h)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+            cell.border = border
+            ws.column_dimensions[openpyxl.utils.get_column_letter(c_idx)].width = widths[c_idx - 1]
+        for r_idx, row_vals in enumerate(rows, start=2):
+            ws.row_dimensions[r_idx].height = 22
+            for c_idx, val in enumerate(row_vals, start=1):
+                cell = ws.cell(row=r_idx, column=c_idx, value=val)
+                cell.font = cell_font
+                cell.alignment = Alignment(vertical="center", wrap_text=True)
+                cell.border = border
+
+    ws1 = wb.active
+    ws1.title = "1_字詞替換與排除"
+    _fill_sheet(
+        ws1,
+        ["規則類型", "比對關鍵字(支援*萬用字元)", "替換結果(排除請留空)", "備註"],
+        DEFAULT_TEXT_RULES,
+        [16, 28, 22, 46],
+    )
+
+    ws2 = wb.create_sheet("2_估價單位規則")
+    _fill_sheet(
+        ws2,
+        ["優先順序", "位置條件", "錨點關鍵字(逗號分隔)", "比對關鍵字(逗號分隔)", "對應估價單位", "備註"],
+        DEFAULT_UNIT_RULES,
+        [12, 14, 24, 24, 18, 44],
+    )
+
+    ws3 = wb.create_sheet("3_繳費期限與參數")
+    _fill_sheet(
+        ws3,
+        ["設定項目", "關鍵字清單(逗號分隔)", "說明"],
+        DEFAULT_PARAM_RULES,
+        [22, 42, 54],
+    )
+    return wb
+
+
+def ensure_rules_xlsx_exists():
+    """若程式同資料夾尚無 scan_rules.xlsx，自動建立一份預填完整規則之 Excel 表單"""
+    if not OPENPYXL_AVAILABLE:
+        return False
+    if not os.path.exists(RULES_XLSX_PATH):
+        wb = _create_rules_xlsx_workbook()
+        wb.save(RULES_XLSX_PATH)
+        wb.close()
+        print(f"📋 已自動建立外部規則表：{RULES_XLSX_PATH}")
+    return True
+
+
+def _parse_rules_from_workbook(wb) -> dict:
+    """從 openpyxl Workbook 解析三張規則工作表"""
+    rules = _build_default_rules_dict()
+
+    # Sheet 1：字詞替換與排除
+    s1_name = next((n for n in wb.sheetnames if "替換" in n or "排除" in n or n.startswith("1")), None)
+    if s1_name:
+        ws1 = wb[s1_name]
+        parsed_text = []
+        for row in ws1.iter_rows(min_row=2, values_only=True):
+            if not row or not any(row):
+                continue
+            r_type = str(row[0] or "").strip()
+            pat = str(row[1] or "").strip()
+            rep = str(row[2] or "").strip() if len(row) > 2 else ""
+            note = str(row[3] or "").strip() if len(row) > 3 else ""
+            if r_type and pat:
+                parsed_text.append({
+                    "rule_type": r_type,
+                    "pattern": pat,
+                    "replacement": rep,
+                    "note": note,
+                })
+        if parsed_text:
+            rules["text_rules"] = parsed_text
+
+    # Sheet 2：估價單位判定規則
+    s2_name = next((n for n in wb.sheetnames if "單位" in n or n.startswith("2")), None)
+    if s2_name:
+        ws2 = wb[s2_name]
+        parsed_units = []
+        for idx, row in enumerate(ws2.iter_rows(min_row=2, values_only=True), start=1):
+            if not row or not any(row):
+                continue
+            try:
+                prio = int(row[0]) if row[0] not in (None, "") else idx * 10
+            except Exception:
+                prio = idx * 10
+            pos = str(row[1] or "錨點後方").strip()
+            anchors = _split_keywords(row[2] if len(row) > 2 else "")
+            kws = _split_keywords(row[3] if len(row) > 3 else "")
+            unit = str(row[4] or "").strip() if len(row) > 4 else ""
+            note = str(row[5] or "").strip() if len(row) > 5 else ""
+            if unit and kws:
+                parsed_units.append({
+                    "priority": prio,
+                    "position": pos,
+                    "anchors": anchors,
+                    "keywords": kws,
+                    "unit": unit,
+                    "note": note,
+                })
+        if parsed_units:
+            parsed_units.sort(key=lambda x: x["priority"])
+            rules["unit_rules"] = parsed_units
+
+    # Sheet 3：繳費期限與參數
+    s3_name = next((n for n in wb.sheetnames if "繳費" in n or "參數" in n or n.startswith("3")), None)
+    if s3_name:
+        ws3 = wb[s3_name]
+        for row in ws3.iter_rows(min_row=2, values_only=True):
+            if not row or not any(row):
+                continue
+            key = str(row[0] or "").strip()
+            vals = _split_keywords(row[1] if len(row) > 1 else "")
+            if "繳費期限" in key and vals:
+                rules["deadline_triggers"] = vals
+            elif "行文單位" in key or "受文者" in key:
+                if vals:
+                    rules["recipient_fallback_triggers"] = vals
+
+    rules["source"] = "scan_rules.xlsx"
+    return rules
+
+
+def load_scan_rules(force: bool = False) -> dict:
+    """載入最新 scan_rules.xlsx（偵測檔案修改時間自動熱重載，免重啟程式）"""
+    if not OPENPYXL_AVAILABLE:
+        return _build_default_rules_dict()
+
+    ensure_rules_xlsx_exists()
+    try:
+        mtime = os.path.getmtime(RULES_XLSX_PATH)
+        if not force and RULES_CACHE["data"] is not None and RULES_CACHE["mtime"] == mtime:
+            return RULES_CACHE["data"]
+
+        wb = openpyxl.load_workbook(RULES_XLSX_PATH, data_only=True)
+        try:
+            rules = _parse_rules_from_workbook(wb)
+        finally:
+            wb.close()
+
+        RULES_CACHE["mtime"] = mtime
+        RULES_CACHE["data"] = rules
+        return rules
+    except Exception as exc:
+        print(f"⚠️ 讀取 scan_rules.xlsx 失敗，改用內建預設規則：{exc}")
+        return _build_default_rules_dict()
+
+
+def get_rules_summary(rules: dict) -> dict:
+    return {
+        "source": rules.get("source", "內建預設規則"),
+        "text_rule_count": len(rules.get("text_rules", [])),
+        "unit_rule_count": len(rules.get("unit_rules", [])),
+        "deadline_trigger_count": len(rules.get("deadline_triggers", [])),
+    }
+
+
+def _apply_text_rules_to_lines(all_lines: list, rules: dict) -> list:
+    """依規則表執行：1. 排除整列  2. 排除字眼  3. 債權人／債務人別名正規化  4. 一般字詞替換"""
+    text_rules = rules.get("text_rules", [])
+    if not text_rules:
+        return list(all_lines)
+
+    exclude_line_pats = []
+    exclude_phrase_pats = []
+    creditor_alias_pats = []
+    debtor_alias_pats = []
+    general_replace_pats = []
+
+    for r in text_rules:
+        r_type = r.get("rule_type", "")
+        pat_rx = _wildcard_to_regex(r.get("pattern", ""))
+        if not pat_rx:
+            continue
+        rep = r.get("replacement", "")
+
+        if r_type == "排除整列":
+            exclude_line_pats.append(pat_rx)
+        elif r_type == "排除字眼":
+            exclude_phrase_pats.append(pat_rx)
+        elif r_type == "債權人別名":
+            # 防止 *耀人 / *槿人 誤將「所有權人／抵押權人」改寫
+            safe_rx = r"(?<!所)(?<!抵)" + pat_rx
+            creditor_alias_pats.append((safe_rx, rep or "債權人"))
+        elif r_type == "債務人別名":
+            debtor_alias_pats.append((pat_rx, rep or "債務人"))
+        elif r_type in ("一般替換", "替換為標準詞"):
+            general_replace_pats.append((pat_rx, rep))
+
+    cleaned_lines = []
+    for line in all_lines:
+        ln = line
+        if any(re.search(rx, ln) for rx in exclude_line_pats):
+            continue
+        for rx in exclude_phrase_pats:
+            ln = re.sub(rx, "", ln)
+        for rx, rep in creditor_alias_pats:
+            ln = re.sub(rx, rep, ln)
+        for rx, rep in debtor_alias_pats:
+            ln = re.sub(rx, rep, ln)
+        for rx, rep in general_replace_pats:
+            ln = re.sub(rx, rep, ln)
+        ln = ln.strip()
+        if ln:
+            cleaned_lines.append(ln)
+
+    return cleaned_lines
+
+
+def _apply_exclusion_to_value(val: str, rules: dict) -> str:
+    """再次確保單一欄位值不包含規則表指定的「排除字眼」"""
+    if not val:
+        return ""
+    out = val
+    for r in rules.get("text_rules", []):
+        if r.get("rule_type") == "排除字眼":
+            rx = _wildcard_to_regex(r.get("pattern", ""))
+            if rx:
+                out = re.sub(rx, "", out)
+    return out.strip()
 
 
 def _natural_sort_key(filename: str):
@@ -105,8 +430,25 @@ def _has_garbled_char(text: str) -> bool:
     return bool(re.search(r"[\ue000-\uf8ff\ufffd□■]", text))
 
 
+def _cn_to_arabic_num(token: str) -> str:
+    """將中文數字（一～三十）或全形數字轉為半形阿拉伯數字"""
+    s = unicodedata.normalize("NFKC", str(token or "")).strip()
+    if s.isdigit():
+        return str(int(s))
+    cn_map = {"零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+    if s == "十":
+        return "10"
+    if "十" in s:
+        parts = s.split("十", 1)
+        tens = cn_map.get(parts[0], 1) if parts[0] else 1
+        ones = cn_map.get(parts[1], 0) if parts[1] else 0
+        return str(tens * 10 + ones)
+    if s in cn_map:
+        return str(cn_map[s])
+    return s
+
+
 def _preprocess_image_for_ocr(img_bytes: bytes) -> tuple:
-    """純記憶體影像前處理：EXIF 轉正、PNG 透明補白底、適度放大與對比強化"""
     if not PIL_AVAILABLE:
         return img_bytes, 0
     try:
@@ -138,7 +480,6 @@ def _preprocess_image_for_ocr(img_bytes: bytes) -> tuple:
 
 
 def _items_to_lines(items: list) -> list:
-    """將附帶座標的文字區塊依 Y 軸群組為橫列，並依 X 軸間距還原文字行"""
     if not items:
         return []
     sorted_items = sorted(items, key=lambda d: (d["y_mid"], d["x_min"]))
@@ -171,7 +512,6 @@ def _items_to_lines(items: list) -> list:
 
 
 def _ocr_image_bytes_to_items(img_bytes: bytes) -> list:
-    """本機離線 OCR，回傳附帶座標之文字區塊清單"""
     if not OCR_AVAILABLE or OCR_ENGINE is None:
         return []
     processed_bytes, _w = _preprocess_image_for_ocr(img_bytes)
@@ -205,7 +545,6 @@ def _ocr_image_bytes_to_items(img_bytes: bytes) -> list:
 
 
 def _page_words_to_items(page) -> list:
-    """將文字型 PDF 頁面轉為與 OCR 相同格式的座標區塊清單"""
     words = page.get_text("words")
     items = []
     for w in words:
@@ -238,7 +577,6 @@ def _ocr_page_to_items(page, dpi: int = 220) -> list:
 
 
 def _format_roc_date(roc_year: str, month: str, day: str, western_date: bool = True) -> str:
-    """民國年月日轉西元 YYYY-MM-DD（供法拍系統 <input type='date'> 直接匯入）或民國 YYY/MM/DD"""
     try:
         y = int(unicodedata.normalize("NFKC", roc_year))
         m = int(unicodedata.normalize("NFKC", month))
@@ -255,12 +593,7 @@ def _format_roc_date(roc_year: str, month: str, day: str, western_date: bool = T
 
 
 def _format_share(raw_val: str) -> str:
-    """
-    格式化土地／建物持分（純文字重組，絕不自動相除或約分）：
-    - 144分之1 -> 1/144
-    - ******3600分之90****** -> 90/3600
-    - 全部 / 1分之1 -> 全
-    """
+    """純文字重組持分，絕不相除或約分"""
     if not raw_val:
         return ""
     s = unicodedata.normalize("NFKC", raw_val)
@@ -287,28 +620,132 @@ def _format_share(raw_val: str) -> str:
     return compact
 
 
-def _map_appraisal_unit(raw_recipient: str) -> str:
-    """對應法拍管理系統「估價單位」選項：立固（鄭估）/立固（林估）/立固（黃估）/詠耀/兆豐/其他"""
-    if not raw_recipient:
+def _match_appraisal_unit_from_text(raw_text: str, rules: dict) -> str:
+    """
+    依 scan_rules.xlsx「2_估價單位規則」由高到低優先順序比對：
+    - 自動排除「地政事務所／戶政事務所」避免誤觸「事務所」錨點
+    - 錨點後方視窗遇到「設／住／地址／電話／E-MAIL／主旨／說明」即截斷，避免誤抓路名中的「中、林、文、清」
+    """
+    if not raw_text:
         return ""
-    s = re.sub(r"\s+", "", raw_recipient)
-    if any(k in s for k in ("詠曜", "詠耀", "綠景", "蔡明宗")):
-        return "詠耀"
-    if "立固" in s:
-        if "鄭" in s:
-            return "立固（鄭估）"
-        if "林" in s:
-            return "立固（林估）"
-        if "黃" in s:
-            return "立固（黃估）"
-        return "立固（鄭估）"
-    if "兆豐" in s:
-        return "兆豐"
-    return "其他"
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", raw_text))
+    # 剔除非估價類事務所，避免「屏東縣枋寮地政事務所」誤判
+    safe_compact = re.sub(r"(?:地政|戶政|律師|會計師|建築師|代書)事務所", "", compact)
+
+    stop_after_re = re.compile(r"(?:設|住|地址|寄送|電話|TEL|E-MAIL|EMAIL|信箱|傳真|發文|主旨|說明|正本|副本|。|；)")
+    stop_before_re = re.compile(r"(?:[：:。；\n]|受文者|正本|副本|主旨|說明)")
+
+    for rule in rules.get("unit_rules", []):
+        pos = rule.get("position", "錨點後方")
+        anchors = rule.get("anchors", [])
+        keywords = rule.get("keywords", [])
+        target_unit = rule.get("unit", "")
+        if not target_unit or not keywords:
+            continue
+
+        if pos == "全文包含" or not anchors:
+            if any(kw in safe_compact for kw in keywords):
+                return target_unit
+            continue
+
+        for anc in anchors:
+            if not anc:
+                continue
+            for m in re.finditer(re.escape(anc), safe_compact):
+                start, end = m.start(), m.end()
+
+                if pos in ("錨點後方", "錨點前後"):
+                    after_seg = safe_compact[end : end + 26]
+                    m_stop = stop_after_re.search(after_seg)
+                    if m_stop:
+                        after_seg = after_seg[: m_stop.start()]
+                    if any(kw in after_seg for kw in keywords):
+                        return target_unit
+
+                if pos in ("錨點前方", "錨點前後"):
+                    before_seg = safe_compact[max(0, start - 22) : start]
+                    # 僅保留最近一個標點／欄位名之後的區段
+                    stop_matches = list(stop_before_re.finditer(before_seg))
+                    if stop_matches:
+                        before_seg = before_seg[stop_matches[-1].end() :]
+                    if any(kw in before_seg for kw in keywords):
+                        return target_unit
+
+    return ""
+
+
+def _resolve_appraisal_unit(all_lines: list, full_text: str, rules: dict) -> str:
+    """
+    判定估價單位：
+    1. 先檢查「受文者」列；若受文者未含「行文單位」等跳過詞且成功命中規則表，直接回傳。
+    2. 若受文者出現「行文單位」（或未命中），改掃描全文含「估價師／事務所／立固／兆豐／詠曜／綠景」的段落判定。
+    """
+    fallback_triggers = rules.get("recipient_fallback_triggers", ["行文單位"])
+
+    m_rec = re.search(r"受\s*文\s*者" + COLON_FLEX + r"([^\n]+)", full_text)
+    rec_val = m_rec.group(1).strip() if m_rec else ""
+    rec_compact = re.sub(r"\s+", "", rec_val)
+
+    is_generic_recipient = (not rec_compact) or any(t in rec_compact for t in fallback_triggers)
+
+    if not is_generic_recipient:
+        matched = _match_appraisal_unit_from_text(rec_val, rules)
+        if matched:
+            return matched
+
+    # 改由全文含「估價師」、「事務所」（排除地政事務所）或主要單位詞的相關段落判定
+    candidate_blocks = []
+    total = len(all_lines)
+    for idx, ln in enumerate(all_lines):
+        c_ln = re.sub(r"\s+", "", ln)
+        c_no_land = re.sub(r"(?:地政|戶政)事務所", "", c_ln)
+        if any(k in c_no_land for k in ("估價師", "事務所", "立固", "兆豐", "詠曜", "詠耀", "綠景")):
+            # 納入本列與下一列（防跨行折斷如「事務所\n(蔡明宗估價師)」）
+            snippet = ln + (" " + all_lines[idx + 1] if idx + 1 < total else "")
+            candidate_blocks.append(snippet)
+
+    if candidate_blocks:
+        matched = _match_appraisal_unit_from_text("\n".join(candidate_blocks), rules)
+        if matched:
+            return matched
+
+    return "其他" if rec_compact else ""
+
+
+def _extract_payment_deadline(all_lines: list, rules: dict) -> str:
+    """
+    擷取「繳費期限」：
+    - 當掃描出「文到*日內」、「文到」或「繳納費用」等觸發詞時，擷取對應之「N日內」（例如：5日內）
+    - 自動排除「繳費後10日內前往勘估」及「勘估後10日內惠復」
+    """
+    compact_full = re.sub(r"\s+", "", unicodedata.normalize("NFKC", "\n".join(all_lines)))
+    num_pat = r"([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})"
+    day_in_pat = rf"{num_pat}[日曰][內内]"
+
+    # 優先 1：直接命中「文到(之日起/後) N日內」
+    m_direct = re.search(rf"文到(?:之?[日曰]?起?|後)?{day_in_pat}", compact_full)
+    if m_direct:
+        return f"{_cn_to_arabic_num(m_direct.group(1))}日內"
+
+    # 優先 2：依「。／；／項目編號」切分句子，尋找含規則表觸發詞之句子中的「N日內」
+    triggers = rules.get("deadline_triggers", ["文到", "繳納費用", "繳納鑑定費", "預繳費用"])
+    sentences = re.split(r"[。；\n]|(?=[一二三四五六七八九十]+、)|(?=[（(][一二三四五六七八九十]+[）)])", compact_full)
+
+    for sent in sentences:
+        if not sent:
+            continue
+        if not any(tr in sent for tr in triggers):
+            continue
+        # 剔除與繳費期限無關之「繳費後N日內勘估」「勘估後N日內惠復」子句
+        clean_sent = re.sub(r"(?:繳費後|勘估後)[0-9一二兩三四五六七八九十]{1,3}[日曰][內内]", "", sent)
+        m_day = re.search(day_in_pat, clean_sent)
+        if m_day:
+            return f"{_cn_to_arabic_num(m_day.group(1))}日內"
+
+    return ""
 
 
 def _map_region_and_jurisdiction(court_text: str, fallback_county: str = "") -> tuple:
-    """依法院名稱或標的縣市對應系統之「地區」、「法院轄區」與「預設院字簡稱」"""
     src = re.sub(r"\s+", "", (court_text or "") + " " + (fallback_county or ""))
     if "橋頭" in src:
         return "高雄", "橋頭", "橋院"
@@ -323,36 +760,33 @@ def _map_region_and_jurisdiction(court_text: str, fallback_county: str = "") -> 
     return "", "", ""
 
 
-def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = True) -> dict:
+def _parse_foreclosure_header_and_body(all_lines: list, rules: dict, western_date: bool = True) -> dict:
     """
-    兩遍式法拍函文主體解析引擎：
-    - 第一遍（Pass 1）：以完整關鍵字（司執、債權人、債務人、財產所有人）精準搜尋
-    - 第二遍（Pass 2）：若欄位仍為空白，改由部分關鍵字（字第、權人、務人、所有人、提出）容錯補搜
+    兩遍式＋規則表驅動之法拍函文主體解析引擎
     """
-    full_text = "\n".join(all_lines)
+    # 先套用外部規則表（排除整列、排除字眼如「寄送地址:」、債權人別名如「倩耀人/倩*人/*耀人/倩槿人/*槿人」）
+    processed_lines = _apply_text_rules_to_lines(all_lines, rules)
+    full_text = "\n".join(processed_lines)
     compact_full = re.sub(r"\s+", "", full_text)
 
-    # 第一遍常用形近字容錯集
     ZHI = r"[執熟報熱]"
-    ZHAI = r"[債價償責借備積偵]"
-    QUAN = r"[權構灌]"
+    ZHAI = r"[債價償責借備積偵倩]"
+    QUAN = r"[權構灌耀槿]"
     WU = r"[務物移]"
 
-    # 過濾非債權人名稱開頭之公文動詞（防止第二遍搜「權人」誤抓說明三/五/七條文）
     CREDITOR_VERB_PREFIXES = (
         "應", "如", "得", "請", "未", "繳", "分", "自", "之", "等",
         "於", "對", "與", "依", "經", "已", "向", "就", "為", "或"
     )
-    # 過濾非債務人區塊之說明九／法院干擾列（防止誤抓估價師或法院電話）
     NON_CREDITOR_PHONE_LINE_KWS = (
         "估價師", "事務所", "E-MAIL", "EMAIL", "信箱", "行動電話",
         "承辦股", "傳真", "聯絡方式", "地政", "本院", "九、", "八、", "七、"
     )
 
     def _clean_creditor_candidate(raw_name: str) -> str:
-        s = re.sub(r"\s+", "", unicodedata.normalize("NFKC", raw_name or ""))
+        s = _apply_exclusion_to_value(raw_name or "", rules)
+        s = re.sub(r"\s+", "", unicodedata.normalize("NFKC", s))
         s = re.sub(r"^[：:;；、,，\.]+", "", s)
-        # 若尾端黏到「與債／興積／對債」等連接字，從機構結尾詞後截斷
         m_org = re.match(
             r"^(.+?(?:股份有限公司|有限公司|商業銀行|信用合作社|銀行|農會|漁會|合作社|事務所|管理處|資產管理|分公司|市政府|縣政府|公所))",
             s,
@@ -368,7 +802,8 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
         return s
 
     def _clean_debtor_candidate(raw_name: str) -> str:
-        s = re.sub(r"\s+", "", unicodedata.normalize("NFKC", raw_name or ""))
+        s = _apply_exclusion_to_value(raw_name or "", rules)
+        s = re.sub(r"\s+", "", unicodedata.normalize("NFKC", s))
         s = re.sub(r"^[：:;；、,，\.]+", "", s)
         s = re.sub(r"(?:[間問開閣門]|等[人之]?|之)$", "", s)
         if not s or len(s) < 2:
@@ -384,6 +819,7 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
         "division": "",
         "case_no": "",
         "full_case_no": "",
+        "payment_deadline": "",
         "region": "",
         "court_jurisdiction": "",
         "appraisal_unit": "",
@@ -434,43 +870,37 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
         if m_pref:
             info["_court_prefix"] = m_pref.group(1)
 
-        # Pass 1：發文字號內搜「司執」
         m_fcase = re.search(r"(\d{2,3})司執[全助更]?0*(\d{1,7})字", raw_issue_no)
         if m_fcase:
             info["year"] = str(int(m_fcase.group(1)))
             info["case_no"] = m_fcase.group(2)
 
-    # Pass 1（內文/附表）：搜「司執」
     if not info["case_no"]:
         m_case = re.search(rf"(\d{{2,3}})年?度?司{ZHI}[全助更]?字第?0*(\d{{1,7}})號", compact_full)
         if m_case:
             info["year"] = str(int(m_case.group(1)))
             info["case_no"] = m_case.group(2)
 
-    # Pass 2（部分關鍵字補搜）：不限「司執」，改由「字第」反推案號
     if not info["case_no"] and info["_raw_issue_no"]:
-        # 例：屏院昭民XX丁115XX79097字第1154106540號 -> 擷取「字第」前方的年度與案號
         m_p2_raw = re.search(r"(\d{2,3})[\u4e00-\u9fff]{1,4}?0*(\d{1,7})字第", info["_raw_issue_no"])
         if m_p2_raw:
             info["year"] = str(int(m_p2_raw.group(1)))
             info["case_no"] = m_p2_raw.group(2)
 
     if not info["case_no"]:
-        # 排除發文字號本身（避免抓到 10 碼公文流水號），在內文/附表改搜「○○年度○○字第○○號」
         body_without_issue = compact_full.replace(info["_raw_issue_no"], "") if info["_raw_issue_no"] else compact_full
         m_p2_body = re.search(r"(\d{2,3})年?度?[\u4e00-\u9fff]{1,4}?字第?0*(\d{1,7})號", body_without_issue)
         if m_p2_body:
             info["year"] = str(int(m_p2_body.group(1)))
             info["case_no"] = m_p2_body.group(2)
 
-    # 組合「完整法院來文函號」（例：屏院昭115司執字第79097號）
     prefix = info["_court_prefix"] or default_prefix
     if info["year"] and info["case_no"]:
         info["full_case_no"] = f"{prefix}{info['year']}司執字第{info['case_no']}號"
     elif info["_raw_issue_no"]:
         info["full_case_no"] = info["_raw_issue_no"]
 
-    # 4. 股別（Pass 1：民執／承辦人／股書記官；Pass 2：發文字號院字後＋年度前之字元／獨立「○股」）
+    # 4. 股別
     m_div = (
         re.search(r"民執([\u4e00-\u9fff]{1,2})\d{2,3}司執", info["_raw_issue_no"])
         or re.search(rf"民{ZHI}([\u4e00-\u9fff]{{1,2}})\d{{2,3}}司{ZHI}", compact_full)
@@ -481,27 +911,23 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
     if m_div:
         info["division"] = m_div.group(1)
     else:
-        # Pass 2：從發文字號中「院○民○（股別）115」或頁尾「○股」補搜
         m_div_p2 = re.search(r"院[\u4e00-\u9fff]?[\u4e00-\u9fff]{2}([\u4e00-\u9fff]{1,2})\d{2,3}", info["_raw_issue_no"])
         if m_div_p2:
             info["division"] = m_div_p2.group(1)
         else:
-            for ln in reversed(all_lines):
+            for ln in reversed(processed_lines):
                 m_tail_div = re.match(r"^([\u4e00-\u9fff]{1,2})股$", re.sub(r"\s+", "", ln))
                 if m_tail_div:
                     info["division"] = m_tail_div.group(1)
                     break
 
-    # 5. 受文者 -> 估價單位
-    m_rec = re.search(r"受\s*文\s*者" + COLON_FLEX + r"([^\n]+)", full_text)
-    if m_rec:
-        info["appraisal_unit"] = _map_appraisal_unit(m_rec.group(1))
-    else:
-        m_est = re.search(r"([\u4e00-\u9fff0-9（）()]+不動產估價師事務所[\u4e00-\u9fff（）()]*)", compact_full)
-        if m_est:
-            info["appraisal_unit"] = _map_appraisal_unit(m_est.group(1))
+    # 5. 估價單位（支援「行文單位」自動改查全文估價師／事務所＋外部規則表）
+    info["appraisal_unit"] = _resolve_appraisal_unit(processed_lines, full_text, rules)
 
-    # 6. 主旨 -> 會勘日期與時間
+    # 6. 繳費期限（文到N日內／繳納費用）
+    info["payment_deadline"] = _extract_payment_deadline(processed_lines, rules)
+
+    # 7. 主旨 -> 會勘日期與時間
     m_subj = re.search(r"主旨" + COLON_FLEX + r"(.+?)(?=說明|一、|$)", compact_full)
     subj_text = m_subj.group(1) if m_subj else compact_full[:600]
     m_insp = re.search(
@@ -518,15 +944,14 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
         info["inspection_date"] = _format_roc_date(y_i, m_i, d_i, western_date=western_date)
         info["inspection_time"] = f"{hr:02d}:{mn:02d}"
 
-    # 7. 承辦股聯絡手機（供「其他」選填補充用）
+    # 8. 承辦股聯絡手機
     m_cphone = re.search(r"股行動電話" + COLON_FLEX + r"(?:[（(][^）)]+[）)])?(09\d{8})", compact_full)
     if m_cphone:
         info["_clerk_phone"] = m_cphone.group(1)
 
-    # ================= 8. 鎖定「說明十（當事人）」段落（嚴格排除說明九估價師電話） =================
+    # 9. 鎖定「說明十（當事人）」段落（嚴格排除說明九估價師電話）
     party_start_idx = -1
-    # Pass 1：精準搜尋「債權人」
-    for idx, ln in enumerate(all_lines):
+    for idx, ln in enumerate(processed_lines):
         c_ln = re.sub(r"\s+", "", ln)
         if any(bad in c_ln for bad in NON_CREDITOR_PHONE_LINE_KWS):
             continue
@@ -535,21 +960,18 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
             if m_after and m_after.group(1)[0] not in CREDITOR_VERB_PREFIXES:
                 party_start_idx = idx
 
-    # Pass 2：若第一遍未找到，改由部分關鍵字「權人」搜尋（排除所有權人與動詞句）
     if party_start_idx < 0:
-        for idx, ln in enumerate(all_lines):
+        for idx, ln in enumerate(processed_lines):
             c_ln = re.sub(r"\s+", "", ln)
-            if any(bad in c_ln for bad in NON_CREDITOR_PHONE_LINE_KWS):
+            if any(bad in c_ln for bad in NON_CREDITOR_PHONE_LINE_KWS) or "務人" in c_ln:
                 continue
-            if "務人" in c_ln:
-                continue
-            m_p2_line = re.search(r"(?<!所有)(?<!抵押)(?<!買)權人" + COLON_FLEX + r"([\u4e00-\u9fffA-Za-z0-9（）()]+)", c_ln)
+            m_p2_line = re.search(r"(?<!所有)(?<!抵押)(?<!買)[權耀槿]人" + COLON_FLEX + r"([\u4e00-\u9fffA-Za-z0-9（）()]+)", c_ln)
             if m_p2_line and m_p2_line.group(1)[0] not in CREDITOR_VERB_PREFIXES:
                 party_start_idx = idx
 
     party_lines = []
     if party_start_idx >= 0:
-        for ln in all_lines[party_start_idx:]:
+        for ln in processed_lines[party_start_idx:]:
             c_ln = re.sub(r"\s+", "", ln)
             if re.search(r"^(?:附表|編號|土地|財[產产]所有人|所有人[：:]|\*?鑑定公司應配合)", c_ln):
                 break
@@ -557,28 +979,26 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
                 break
             party_lines.append(ln)
     else:
-        # 備援：以「法定代理人／送達代收人」為錨點，最多往上取 2 列且遇說明九關鍵字即刻停止
-        for idx, ln in enumerate(all_lines):
+        for idx, ln in enumerate(processed_lines):
             if re.search(r"法\s*定\s*代\s*理\s*人|送\s*達\s*代\s*收\s*人|訴\s*訟\s*代\s*理\s*人", ln):
                 start_i = idx
                 for back in range(1, 4):
                     if idx - back < 0:
                         break
-                    prev_c = re.sub(r"\s+", "", all_lines[idx - back])
+                    prev_c = re.sub(r"\s+", "", processed_lines[idx - back])
                     if any(bad in prev_c for bad in NON_CREDITOR_PHONE_LINE_KWS):
                         break
                     start_i = idx - back
-                for j in range(start_i, min(len(all_lines), idx + 8)):
-                    c_ln = re.sub(r"\s+", "", all_lines[j])
+                for j in range(start_i, min(len(processed_lines), idx + 8)):
+                    c_ln = re.sub(r"\s+", "", processed_lines[j])
                     if re.search(r"^(?:附表|編號|土地|財[產产]所有人|所有人[：:]|\*?鑑定公司應配合)", c_ln):
                         break
                     if re.search(r"\d{2,3}年?度?[\u4e00-\u9fff]{1,3}字第?\d+號", c_ln):
                         break
-                    party_lines.append(all_lines[j])
+                    party_lines.append(processed_lines[j])
                 break
 
-    # ================= 9. 債權人 & 債務人（第一遍精準 ➔ 第二遍部分關鍵字「權人／務人／所有人」） =================
-    # --- [Pass 1] 說明一完整比對 ---
+    # 10. 債權人 & 債務人（Pass 1 精準 ➔ Pass 2 部分關鍵字「權人／耀人／槿人／務人／所有人」）
     m_parties = re.search(
         rf"{ZHAI}{QUAN}人([\u4e00-\u9fffA-Za-z0-9（）()之、·・]+?)[與興典奥對]{ZHAI}{WU}人([\u4e00-\u9fffA-Za-z0-9（）()之、·・]+?)(?:[間問開閣門]|清[償債]|拍賣|強制|{ZHI}行)",
         compact_full,
@@ -587,9 +1007,8 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
         info["creditor"] = _clean_creditor_candidate(m_parties.group(1))
         info["debtor"] = _clean_debtor_candidate(m_parties.group(2))
 
-    # --- [Pass 1] 附表「財產所有人」＆ 說明四「請提出...(身分證統一編號」 ---
     if not info["debtor"]:
-        for ln in all_lines:
+        for ln in processed_lines:
             c_ln = re.sub(r"\s+", "", ln)
             m_owner = re.search(r"財[產产]所有人" + COLON_FLEX + r"([\u4e00-\u9fff·・]+)", c_ln)
             if m_owner:
@@ -602,11 +1021,10 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
         if m_d4:
             info["debtor"] = _clean_debtor_candidate(m_d4.group(1))
 
-    # --- [Pass 2 債權人] 第一遍未找到 -> 改由部分關鍵字「權人」補搜 ---
+    # Pass 2 債權人補搜
     if not info["creditor"]:
-        # Pass 2-A：說明一「權人 ... 務人」區間補搜
         for m_p2_c in re.finditer(
-            r"(?<!所有)(?<!抵押)(?<!買)權人([\u4e00-\u9fffA-Za-z0-9（）()之、·・]{2,38}?)務人",
+            r"(?<!所有)(?<!抵押)(?<!買)[權耀槿]人([\u4e00-\u9fffA-Za-z0-9（）()之、·・]{2,38}?)務人",
             compact_full,
         ):
             cand = _clean_creditor_candidate(m_p2_c.group(1))
@@ -616,16 +1034,14 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
 
     if not info["creditor"] and party_lines:
         party_text = "\n".join(party_lines)
-        # Pass 2-B：說明十段落以部分關鍵字「權人」補搜
         m_p2_c10 = re.search(
-            r"(?<!所有)(?<!抵押)權\s*人" + COLON_FLEX + r"([\u4e00-\u9fffA-Za-z0-9（）()]+?)(?=\s{2,}|\s*[設住]|\s*法定|\s*送達|\n|$)",
+            r"(?<!所有)(?<!抵押)[權耀槿]\s*人" + COLON_FLEX + r"([\u4e00-\u9fffA-Za-z0-9（）()]+?)(?=\s{2,}|\s*[設住]|\s*法定|\s*送達|\n|$)",
             party_text,
         )
         if m_p2_c10:
             info["creditor"] = _clean_creditor_candidate(m_p2_c10.group(1))
 
     if not info["creditor"] and party_lines:
-        # Pass 2-C：說明十「十、...」首列機構名稱補搜（就算「債權人」3 字皆模糊也能命中銀行/公司）
         for ln in party_lines[:3]:
             c_ln = re.sub(r"\s+", "", ln)
             if re.search(r"法定代理人|送達代收人|訴訟代理人", c_ln):
@@ -640,9 +1056,8 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
                     info["creditor"] = cand
                     break
 
-    # --- [Pass 2 債務人] 第一遍未找到 -> 改由部分關鍵字「務人」、「所有人」、「提出...(身分」補搜 ---
+    # Pass 2 債務人補搜
     if not info["debtor"]:
-        # Pass 2-A：全文改搜部分關鍵字「務人」
         for m_p2_d in re.finditer(
             r"務人([\u4e00-\u9fff·・、（）()]{2,18}?)(?=[間問開閣門]|清[償債]|拍賣|強制|.{0,2}行事件|等[人之]|[,，。；])",
             compact_full,
@@ -653,8 +1068,7 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
                 break
 
     if not info["debtor"]:
-        # Pass 2-B：附表改搜部分關鍵字「所有人」（排除「共有人」與「所有權人」）
-        for ln in all_lines:
+        for ln in processed_lines:
             c_ln = re.sub(r"\s+", "", ln)
             m_p2_ow = re.search(r"(?<!共)所有人" + COLON_FLEX + r"([\u4e00-\u9fff·・]{2,15})", c_ln)
             if m_p2_ow:
@@ -664,16 +1078,13 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
                     break
 
     if not info["debtor"]:
-        # Pass 2-C：說明四改搜部分關鍵字「提出」+「(身分 / (統一編」
         m_p2_d4 = re.search(r"提出([\u4e00-\u9fff·・]{2,15}?)[（(](?:身分|統一|統編)", compact_full)
         if m_p2_d4:
             info["debtor"] = _clean_debtor_candidate(m_p2_d4.group(1))
 
-    # ================= 10. 說明十 -> 代理人與聯絡電話（嚴格排除說明九估價師電話） =================
+    # 11. 代理人與聯絡電話（嚴格排除估價師電話）
     if party_lines:
         party_text = "\n".join(party_lines)
-
-        # 代理人：優先抓送達代收人／訴訟代理人，無則抓法定代理人
         m_agent = re.search(
             r"(?:送\s*達\s*代\s*收\s*人|訴\s*訟\s*代\s*理\s*人|非\s*訟\s*代\s*理\s*人|代\s*收\s*人)\s*[：:]?\s*([\u4e00-\u9fff]{2,5}?)(?=\s|[設住電0-9,，。、\(\（]|$)",
             party_text,
@@ -684,9 +1095,8 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
                 party_text,
             )
         if m_agent:
-            info["creditor_agent"] = re.sub(r"\s+", "", m_agent.group(1))
+            info["creditor_agent"] = _apply_exclusion_to_value(re.sub(r"\s+", "", m_agent.group(1)), rules)
 
-        # 電話：過濾掉任何含估價師／事務所／法院關鍵字的列，優先取送達代收人或段落最後一組電話
         valid_phone_lines = [
             ln for ln in party_lines
             if not any(bad in re.sub(r"\s+", "", ln) for bad in NON_CREDITOR_PHONE_LINE_KWS)
@@ -703,11 +1113,8 @@ def _parse_foreclosure_header_and_body(all_lines: list, western_date: bool = Tru
     return info
 
 
-def _parse_schedule_targets_from_items(page_items_list: list) -> list:
-    """
-    座標＋語意雙重解析「附表」標的資料：
-    - 嚴格避開第 1 頁主旨的「如附表所示」，必須見到真正附表標題與表格表頭列後才擷取標的
-    """
+def _parse_schedule_targets_from_items(page_items_list: list, rules: dict) -> list:
+    """座標＋語意雙重解析「附表」標的資料（嚴格避開主旨與當事人段落）"""
     global_items = []
     y_offset = 0.0
     for items in page_items_list:
@@ -753,7 +1160,6 @@ def _parse_schedule_targets_from_items(page_items_list: list) -> list:
         row_text = " ".join(it["text"] for it in r)
         compact = re.sub(r"\s+", "", row_text)
 
-        # 僅於真正附表起點進入（排除第 1 頁主旨「實施如附表所示不動產」）
         if (
             re.match(r"^附表[：:;；]?$", compact)
             or ("財產所有人" in compact)
@@ -763,7 +1169,6 @@ def _parse_schedule_targets_from_items(page_items_list: list) -> list:
             in_schedule = True
             continue
 
-        # 若未看到獨立「附表：」，見到完整表格表頭列亦可直接啟動
         is_table_header_row = (
             any(k in compact for k in ("縣市", "鄉鎮市區", "地號", "建號", "建物門牌", "權利範圍"))
             and any(k in compact for k in ("面積", "權利", "坐落", "門牌", "縣市", "平方公尺"))
@@ -801,13 +1206,11 @@ def _parse_schedule_targets_from_items(page_items_list: list) -> list:
                     col_anchors["share"] = it["x_mid"]
             continue
 
-        # 偵測離開附表
         if in_schedule and re.search(r"鑑定公司應配合|應配合事項|^正本[：:]|^副本[：:]", compact):
             in_schedule = False
             table_header_seen = False
             continue
 
-        # 必須同時處於附表區段且已讀過表格表頭，才解析資料列
         if not (in_schedule and table_header_seen):
             continue
 
@@ -815,11 +1218,11 @@ def _parse_schedule_targets_from_items(page_items_list: list) -> list:
             continue
 
         if table_mode == "LAND":
-            parsed_land = _extract_land_row(r, col_anchors)
+            parsed_land = _extract_land_row(r, col_anchors, rules)
             if parsed_land:
                 land_targets.append(parsed_land)
         else:
-            parsed_bldg = _extract_building_row(r, col_anchors)
+            parsed_bldg = _extract_building_row(r, col_anchors, rules)
             if parsed_bldg:
                 building_targets.append(parsed_bldg)
 
@@ -838,15 +1241,13 @@ def _parse_schedule_targets_from_items(page_items_list: list) -> list:
             "building_share": b_item.get("building_share", ""),
             "area": l_item.get("area", "") or b_item.get("area", ""),
         })
-
     return targets
 
 
-def _extract_land_row(row_items: list, col_anchors: dict):
-    """從附表單一橫列解析：縣市、地段（鄉鎮市區＋段＋小段）、地號、面積、土地持分"""
+def _extract_land_row(row_items: list, col_anchors: dict, rules: dict):
     tokens = []
     for it in row_items:
-        raw_t = unicodedata.normalize("NFKC", it["text"]).strip()
+        raw_t = _apply_exclusion_to_value(unicodedata.normalize("NFKC", it["text"]).strip(), rules)
         if not raw_t:
             continue
         tokens.append((it["x_mid"], raw_t))
@@ -854,7 +1255,6 @@ def _extract_land_row(row_items: list, col_anchors: dict):
     joined = " ".join(t for _, t in tokens)
     compact_joined = re.sub(r"\s+", "", joined)
 
-    # 嚴格排除公文內文或當事人資料列，防止誤判為土地列
     non_land_keywords = (
         "法定代理人", "送達代收人", "債權人", "債務人", "戶籍謄本",
         "登記謄本", "主旨", "說明", "地政事務所", "估價師", "預繳"
@@ -877,8 +1277,7 @@ def _extract_land_row(row_items: list, col_anchors: dict):
 
     remaining = []
     for x_mid, tok in tokens:
-        sub_parts = tok.split()
-        for part in sub_parts:
+        for part in tok.split():
             p = part.strip()
             if not p:
                 continue
@@ -950,7 +1349,6 @@ def _extract_land_row(row_items: list, col_anchors: dict):
         sec = sec + "段"
     land_section = f"{town}{sec}{subsec}"
 
-    # 強制要求必須有「地號」或「縣市＋地段」，絕不接受只有「全部」的空列
     if not (land_no or (county and land_section)):
         return None
 
@@ -963,9 +1361,13 @@ def _extract_land_row(row_items: list, col_anchors: dict):
     }
 
 
-def _extract_building_row(row_items: list, col_anchors: dict):
-    """從建物附表單一橫列解析：門牌、建號、建物持分"""
-    tokens = [(it["x_mid"], unicodedata.normalize("NFKC", it["text"]).strip()) for it in row_items if it["text"].strip()]
+def _extract_building_row(row_items: list, col_anchors: dict, rules: dict):
+    tokens = []
+    for it in row_items:
+        t = _apply_exclusion_to_value(unicodedata.normalize("NFKC", it["text"]).strip(), rules)
+        if t:
+            tokens.append((it["x_mid"], t))
+
     joined = " ".join(t for _, t in tokens)
     if not (re.search(r"號|樓|路|街|巷|弄", joined) or re.search(r"\d+\s*分\s*之\s*\d+|全部", joined)):
         return None
@@ -990,7 +1392,7 @@ def _extract_building_row(row_items: list, col_anchors: dict):
         return None
 
     return {
-        "doorplate": doorplate,
+        "doorplate": _apply_exclusion_to_value(doorplate, rules),
         "building_no": building_no,
         "building_share": building_share,
         "area": "",
@@ -998,8 +1400,6 @@ def _extract_building_row(row_items: list, col_anchors: dict):
 
 
 def _assemble_case_rows(header_info: dict, targets: list, include_extra_in_other: bool = False) -> list:
-    """將案件主資訊與附表多筆標的組裝為可直接匯入法拍管理系統的平面列清單"""
-    # 若函文上方未抓到地區，改由附表土地縣市補判
     if not header_info["region"] and targets:
         r, j, _p = _map_region_and_jurisdiction("", targets[0].get("county", ""))
         header_info["region"] = r
@@ -1019,13 +1419,14 @@ def _assemble_case_rows(header_info: dict, targets: list, include_extra_in_other
             if header_info.get("_raw_issue_no"):
                 other_parts.append(f"發文字號:{header_info['_raw_issue_no']}")
 
-        row = {
+        rows.append({
             "year": header_info.get("year", ""),
             "month": header_info.get("month", ""),
             "receipt_no": header_info.get("receipt_no", ""),
             "division": header_info.get("division", ""),
             "case_no": header_info.get("case_no", ""),
             "full_case_no": header_info.get("full_case_no", ""),
+            "payment_deadline": header_info.get("payment_deadline", ""),
             "region": header_info.get("region", ""),
             "court_jurisdiction": header_info.get("court_jurisdiction", ""),
             "appraisal_unit": header_info.get("appraisal_unit", ""),
@@ -1045,8 +1446,7 @@ def _assemble_case_rows(header_info: dict, targets: list, include_extra_in_other
             "building_no": t.get("building_no", ""),
             "building_share": t.get("building_share", ""),
             "other_note": "；".join(other_parts),
-        }
-        rows.append(row)
+        })
     return rows
 
 
@@ -1065,10 +1465,10 @@ def parse_foreclosure_pdf(
     pdf_bytes: bytes,
     filename: str,
     task_id: str,
+    rules: dict,
     western_date: bool = True,
     include_extra_in_other: bool = False,
 ):
-    """兩階段混合解析法拍函文 PDF：文字層優先，掃描頁或關鍵欄位空白自動轉圖補跑離線 OCR"""
     warnings = []
     ocr_logs = []
     ocr_page_count = 0
@@ -1083,9 +1483,8 @@ def parse_foreclosure_pdf(
 
         total_pages = len(doc)
         start_ts = time.time()
-
-        # Pass 1：快速讀取各頁文字層；純掃描頁直接走離線 OCR
         page_was_ocr = [False] * total_pages
+
         for p_idx in range(total_pages):
             if _is_task_cancelled(task_id):
                 warnings.append(f"使用者已中止解析（完成前 {p_idx}/{total_pages} 頁）。")
@@ -1131,10 +1530,9 @@ def parse_foreclosure_pdf(
             page_items_list.append(p_items)
             all_lines.extend(p_lines)
 
-        header_info = _parse_foreclosure_header_and_body(all_lines, western_date=western_date)
-        targets = _parse_schedule_targets_from_items(page_items_list)
+        header_info = _parse_foreclosure_header_and_body(all_lines, rules=rules, western_date=western_date)
+        targets = _parse_schedule_targets_from_items(page_items_list, rules=rules)
 
-        # Pass 2：若關鍵欄位（案號、債權人、債務人、或附表地號）仍有空白且尚未全頁 OCR，針對未 OCR 頁面補跑一次
         missing_core = (
             not header_info.get("case_no")
             or not header_info.get("creditor")
@@ -1169,12 +1567,12 @@ def parse_foreclosure_pdf(
                 for p_it in page_items_list:
                     merged_lines.extend(_items_to_lines(p_it))
 
-                header_ocr = _parse_foreclosure_header_and_body(merged_lines, western_date=western_date)
+                header_ocr = _parse_foreclosure_header_and_body(merged_lines, rules=rules, western_date=western_date)
                 for k, v in header_ocr.items():
                     if not header_info.get(k) and v:
                         header_info[k] = v
                 if not targets:
-                    targets = _parse_schedule_targets_from_items(page_items_list)
+                    targets = _parse_schedule_targets_from_items(page_items_list, rules=rules)
     finally:
         doc.close()
 
@@ -1197,7 +1595,9 @@ def _background_parse_worker(
     total_ocr_pages = 0
 
     try:
-        # 1. 處理 PDF 檔案
+        # 每次掃描自動讀取最新 scan_rules.xlsx
+        rules = load_scan_rules()
+
         for idx, (fname, pdf_bytes) in enumerate(pdf_items):
             if _is_task_cancelled(task_id):
                 break
@@ -1206,6 +1606,7 @@ def _background_parse_worker(
                     pdf_bytes=pdf_bytes,
                     filename=fname,
                     task_id=task_id,
+                    rules=rules,
                     western_date=western_date,
                     include_extra_in_other=include_extra_in_other,
                 )
@@ -1221,7 +1622,6 @@ def _background_parse_worker(
                 del pdf_bytes
                 gc.collect()
 
-        # 2. 處理 JPG / PNG 掃描圖
         if image_items and not _is_task_cancelled(task_id):
             if not OCR_AVAILABLE:
                 all_warnings.append(
@@ -1262,8 +1662,8 @@ def _background_parse_worker(
                             del img_bytes
 
                     if merged_lines:
-                        header_info = _parse_foreclosure_header_and_body(merged_lines, western_date=western_date)
-                        targets = _parse_schedule_targets_from_items(merged_page_items)
+                        header_info = _parse_foreclosure_header_and_body(merged_lines, rules=rules, western_date=western_date)
+                        targets = _parse_schedule_targets_from_items(merged_page_items, rules=rules)
                         all_rows.extend(_assemble_case_rows(header_info, targets, include_extra_in_other))
                 else:
                     for idx, (fname, img_bytes) in enumerate(image_items):
@@ -1286,8 +1686,8 @@ def _background_parse_worker(
                                 f"--- 圖片：{fname} ---\n" + ("\n".join(p_lines) if p_lines else "(未辨識出文字)")
                             )
                             if p_lines:
-                                header_info = _parse_foreclosure_header_and_body(p_lines, western_date=western_date)
-                                targets = _parse_schedule_targets_from_items([p_items])
+                                header_info = _parse_foreclosure_header_and_body(p_lines, rules=rules, western_date=western_date)
+                                targets = _parse_schedule_targets_from_items([p_items], rules=rules)
                                 all_rows.extend(_assemble_case_rows(header_info, targets, include_extra_in_other))
                         except Exception as exc:
                             all_warnings.append(f"【{fname}】圖片 OCR 異常：{exc}")
@@ -1317,6 +1717,7 @@ def _background_parse_worker(
             ocr_logs=all_ocr_logs,
             ocr_page_count=total_ocr_pages,
             elapsed=total_elapsed,
+            rules_summary=get_rules_summary(rules),
         )
     except Exception as exc:
         _update_task(
@@ -1328,7 +1729,7 @@ def _background_parse_worker(
 
 
 def build_xls_bytes(rows: list) -> io.BytesIO:
-    """純記憶體建立 .xls（全欄強制文字格式 '@'，確保 1/144 不相除且電話保留前導 0）"""
+    """純記憶體建立 .xls（全欄強制文字格式 '@'，確保分數不相除且電話保留前導 0）"""
     wb = xlwt.Workbook(encoding="utf-8")
     ws = wb.add_sheet("法拍案件匯入清冊")
 
@@ -1370,7 +1771,7 @@ def build_xls_bytes(rows: list) -> io.BytesIO:
     cell_style.alignment = c_align
 
     col_widths = [
-        8, 8, 12, 8, 12, 26, 8, 10, 14,
+        8, 8, 12, 8, 12, 26, 12, 8, 10, 14,
         14, 14, 14, 14, 10,
         28, 20, 12, 20,
         18, 12, 12, 26, 12, 12, 28,
@@ -1394,7 +1795,7 @@ def build_xls_bytes(rows: list) -> io.BytesIO:
 
 
 def build_xlsx_bytes(rows: list) -> io.BytesIO:
-    """純記憶體建立 .xlsx（供現代網頁 ExcelJS/SheetJS 無縫匯入，全欄文字格式 '@'）"""
+    """純記憶體建立 .xlsx（全欄強制純文字 '@'）"""
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "法拍案件匯入清冊"
@@ -1406,7 +1807,7 @@ def build_xlsx_bytes(rows: list) -> io.BytesIO:
     cell_font = Font(name="微軟正黑體", size=11)
 
     col_widths = [
-        8, 8, 12, 8, 12, 26, 8, 10, 14,
+        8, 8, 12, 8, 12, 26, 12, 8, 10, 14,
         14, 14, 14, 14, 10,
         28, 20, 12, 20,
         18, 12, 12, 26, 12, 12, 28,
@@ -1442,7 +1843,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<title>封閉式法拍函文 PDF 擷取系統（對接法拍管理系統）</title>
+<title>封閉式法拍函文 PDF 擷取系統（外部規則表驅動版）</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -1453,7 +1854,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     padding: 20px;
   }
   .container {
-    max-width: 1520px;
+    max-width: 1560px;
     margin: 0 auto;
     background: #ffffff;
     border-radius: 12px;
@@ -1468,7 +1869,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     gap: 12px;
     border-bottom: 2px solid #e2e8f0;
     padding-bottom: 14px;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
   h1 { margin: 0; font-size: 21px; color: #0f172a; }
   .badge {
@@ -1483,6 +1884,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .badge-ocr-on { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; margin-left: 6px; }
   .badge-ocr-off { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; margin-left: 6px; }
+  .rules-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  .rules-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn-rule {
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid #94a3b8;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-rule:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
   .upload-area {
     border: 2px dashed #64748b;
     border-radius: 10px;
@@ -1631,15 +2058,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <body>
 <div class="container">
   <div class="top-bar">
-    <h1>⚖️ 封閉式法拍函文 PDF 擷取系統（對接法拍管理系統）</h1>
+    <h1>⚖️ 封閉式法拍函文 PDF 擷取系統（外部規則表驅動版）</h1>
     <div>
-      <span class="badge">純本機離線（127.0.0.1・不連網・不落地存檔）</span>
+      <span class="badge">純本機離線（127.0.0.1・不連網・上傳檔不落地）</span>
       {% if ocr_available %}
         <span class="badge badge-ocr-on">離線 OCR：已啟用（PDF / JPG / PNG）</span>
       {% else %}
         <span class="badge badge-ocr-off">離線 OCR：未啟用（{{ ocr_error or '未安裝 rapidocr-onnxruntime' }}）</span>
       {% endif %}
     </div>
+  </div>
+
+  <!-- 外部規則表管理列 -->
+  <div class="rules-bar">
+    <div id="rulesInfoText">
+      📋 <strong>掃描條件規則表（{{ rules_summary.source }}）</strong>：
+      字詞替換／排除 <strong>{{ rules_summary.text_rule_count }}</strong> 條、
+      估價單位規則 <strong>{{ rules_summary.unit_rule_count }}</strong> 條、
+      繳費期限觸發詞 <strong>{{ rules_summary.deadline_trigger_count }}</strong> 組
+      <span style="color:#64748b;">（直接編輯同資料夾 scan_rules.xlsx 存檔即自動生效）</span>
+    </div>
+    {% if openpyxl_available %}
+    <div class="rules-actions">
+      <input type="file" id="rulesFileInput" accept=".xlsx" style="display:none" onchange="uploadRulesFile()">
+      <button type="button" class="btn-rule" onclick="window.location.href='/rules/download'">📥 下載規則表 (.xlsx)</button>
+      <button type="button" class="btn-rule" onclick="document.getElementById('rulesFileInput').click()">📤 上傳更新規則表</button>
+      <button type="button" class="btn-rule" onclick="reloadRules()">🔄 重新載入規則</button>
+    </div>
+    {% endif %}
   </div>
 
   <div class="upload-area" id="dropZone">
@@ -1683,7 +2129,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <details id="ocrDebugBox" class="ocr-debug-box">
     <summary style="cursor: pointer; font-weight: bold; font-size: 13px; color: #334155;">
-      🔍 檢視本次離線 OCR 辨識原文（僅存於記憶體）
+      🔍 檢視本次離線 OCR 辨識原文（僅存於記憶體；發現新錯字可直接加入 scan_rules.xlsx）
     </summary>
     <pre id="ocrDebugText"></pre>
   </details>
@@ -1744,6 +2190,52 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     return String(str || "")
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function updateRulesSummaryUI(s) {
+    if (!s) return;
+    document.getElementById("rulesInfoText").innerHTML =
+      `📋 <strong>掃描條件規則表（${escapeHtml(s.source)}）</strong>：` +
+      `字詞替換／排除 <strong>${s.text_rule_count}</strong> 條、` +
+      `估價單位規則 <strong>${s.unit_rule_count}</strong> 條、` +
+      `繳費期限觸發詞 <strong>${s.deadline_trigger_count}</strong> 組` +
+      ` <span style="color:#64748b;">（直接編輯同資料夾 scan_rules.xlsx 存檔即自動生效）</span>`;
+  }
+
+  async function reloadRules() {
+    try {
+      const resp = await fetch("/rules/reload", { method: "POST" });
+      const data = await resp.json();
+      if (!resp.ok || data.error) {
+        showStatus("重新載入規則失敗：" + (data.error || "未知錯誤"), "err");
+        return;
+      }
+      updateRulesSummaryUI(data.rules_summary);
+      showStatus("✅ 已重新載入最新 scan_rules.xlsx 規則表！", "info");
+    } catch (e) {
+      showStatus("無法連線至本機伺服器。", "err");
+    }
+  }
+
+  async function uploadRulesFile() {
+    const inp = document.getElementById("rulesFileInput");
+    if (!inp.files || inp.files.length === 0) return;
+    const fd = new FormData();
+    fd.append("rules_file", inp.files[0]);
+    try {
+      const resp = await fetch("/rules/upload", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok || data.error) {
+        showStatus("更新規則表失敗：" + (data.error || "未知錯誤"), "err");
+        return;
+      }
+      updateRulesSummaryUI(data.rules_summary);
+      showStatus("✅ 已成功覆蓋並套用新版 scan_rules.xlsx 規則表！下次掃描立即生效。", "info");
+    } catch (e) {
+      showStatus("上傳規則表失敗，請確認本機伺服器運作中。", "err");
+    } finally {
+      inp.value = "";
+    }
   }
 
   function updateFilePreview() {
@@ -1838,6 +2330,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return;
       }
 
+      if (data.rules_summary) updateRulesSummaryUI(data.rules_summary);
       currentRows = data.rows || [];
       renderTable(currentRows);
 
@@ -1955,6 +2448,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
 @app.route("/", methods=["GET"])
 def index():
+    rules = load_scan_rules()
     return render_template_string(
         HTML_TEMPLATE,
         ocr_available=OCR_AVAILABLE,
@@ -1962,7 +2456,51 @@ def index():
         openpyxl_available=OPENPYXL_AVAILABLE,
         fields=TARGET_FIELDS,
         field_keys=[k for k, _lbl in TARGET_FIELDS],
+        rules_summary=get_rules_summary(rules),
     )
+
+
+@app.route("/rules/download", methods=["GET"])
+def download_rules_xlsx():
+    if not OPENPYXL_AVAILABLE:
+        return "本機尚未安裝 openpyxl，無法匯出規則表。", 400
+    ensure_rules_xlsx_exists()
+    return send_file(
+        RULES_XLSX_PATH,
+        as_attachment=True,
+        download_name="scan_rules.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
+@app.route("/rules/reload", methods=["POST"])
+def reload_rules_endpoint():
+    rules = load_scan_rules(force=True)
+    return jsonify({"status": "ok", "rules_summary": get_rules_summary(rules)})
+
+
+@app.route("/rules/upload", methods=["POST"])
+def upload_rules_endpoint():
+    if not OPENPYXL_AVAILABLE:
+        return jsonify({"error": "本機尚未安裝 openpyxl"}), 400
+    f = request.files.get("rules_file")
+    if not f or not (f.filename or "").lower().endswith(".xlsx"):
+        return jsonify({"error": "請上傳 .xlsx 格式的規則表檔案"}), 400
+
+    raw = f.read()
+    try:
+        # 先驗證可正確解析為規則表，再覆蓋存檔
+        wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
+        parsed = _parse_rules_from_workbook(wb)
+        wb.close()
+
+        with open(RULES_XLSX_PATH, "wb") as out_f:
+            out_f.write(raw)
+        RULES_CACHE["mtime"] = os.path.getmtime(RULES_XLSX_PATH)
+        RULES_CACHE["data"] = parsed
+        return jsonify({"status": "updated", "rules_summary": get_rules_summary(parsed)})
+    except Exception as exc:
+        return jsonify({"error": f"規則表格式錯誤：{exc}"}), 400
 
 
 @app.route("/parse", methods=["POST"])
@@ -1996,7 +2534,7 @@ def start_parse_uploads():
             "current": 0,
             "total": max(1, len(pdf_items) + len(image_items)),
             "stage": "啟動中...",
-            "detail": "正在準備解析法拍函文...",
+            "detail": "正在讀取最新規則表並解析法拍函文...",
             "elapsed": 0.0,
             "cancel": False,
             "session_id": None,
@@ -2004,6 +2542,7 @@ def start_parse_uploads():
             "warnings": [],
             "ocr_logs": [],
             "ocr_page_count": 0,
+            "rules_summary": None,
             "error": None,
         }
 
@@ -2048,7 +2587,6 @@ def export_excel(fmt):
     if not rows:
         return "找不到可匯出的資料，請重新上傳解析。", 400
 
-    # 嚴格依白名單欄位過濾，防止夾帶非目標欄位
     clean_rows = [{k: str(r.get(k, "")) for k, _lbl in TARGET_FIELDS} for r in rows]
     timestamp = time.strftime("%Y%m%d_%H%M%S")
 
@@ -2085,11 +2623,14 @@ def clear_memory():
 
 
 if __name__ == "__main__":
+    ensure_rules_xlsx_exists()
+    init_rules = load_scan_rules(force=True)
+    summary = get_rules_summary(init_rules)
     print("=" * 68)
-    print("⚖️ 封閉式法拍函文 PDF 擷取系統已啟動（對接法拍管理系統）")
+    print("⚖️ 封閉式法拍函文 PDF 擷取系統已啟動（外部規則表驅動版）")
     print("👉 請用瀏覽器開啟：http://127.0.0.1:5000")
+    print(f"📋 規則表狀態：{summary['source']}（字詞/排除 {summary['text_rule_count']} 條、估價單位 {summary['unit_rule_count']} 條）")
     print(f"🔎 本機離線 OCR 狀態：{'已啟用' if OCR_AVAILABLE else '未啟用 - ' + OCR_ERROR_MSG}")
-    print(f"📊 Excel 匯出支援：.xls" + (" / .xlsx" if OPENPYXL_AVAILABLE else ""))
     print("🛑 結束使用時請按 Ctrl + C 關閉，記憶體資料將自動清空")
     print("=" * 68)
     app.run(host="127.0.0.1", port=5000, debug=False)
