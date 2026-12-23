@@ -766,7 +766,6 @@
 
     // 本機「國土測繪中心・地號自動定位」伺服器位址（搭配 nlsc_locate_test.py）
     const NLSC_LOCAL_API = 'http://127.0.0.1:5050/api/locate';
-    const NLSC_RENDER_URL = 'https://nlsc-locate-py.onrender.com';
     const PRESET_STAFF = ['王建銘', '王堯宇', '吳柏祥', '陳昶廷'];
 
     const state = {
@@ -999,80 +998,23 @@
       };
     }
 
-    function copyTextSilently(text) {
-      if (!text) return;
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).catch(() => {});
-        return;
-      }
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-
-    function openRenderLocatorFallback(payload, address, fullLandText) {
-      copyTextSilently(fullLandText);
-      const isConfigured = NLSC_RENDER_URL && !NLSC_RENDER_URL.includes('您的服務名稱');
-      let targetUrl = 'https://maps.nlsc.gov.tw/T09/mapshow.action';
-      if (isConfigured) {
-        const params = new URLSearchParams({
-          city: payload.city || '',
-          town: payload.town || '',
-          section: payload.section || '',
-          lot: payload.lot_no || '',
-          address: address || '',
-        });
-        targetUrl = `${NLSC_RENDER_URL.replace(/\/+$/, '')}/?${params.toString()}`;
-      }
-
-      const win = window.open(targetUrl, '_blank');
-      if (win) {
-        showToast(
-          isConfigured
-            ? `已複製「${fullLandText}」並開啟雲端定位頁`
-            : `尚未設定 Render 網址，已複製「${fullLandText}」並開啟國土測繪服務雲`,
-          'info'
-        );
-      } else {
-        // 若瀏覽器阻擋非同步彈出視窗，於右下角提供可點擊連結
-        const container = document.getElementById('toastContainer');
-        const toast = document.createElement('div');
-        toast.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold bg-indigo-700 text-white flex items-center gap-3';
-        toast.innerHTML = `<span>已複製「${escapeHtml(fullLandText)}」</span><a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" class="underline bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg shrink-0">點此開啟定位頁 ↗</a>`;
-        container.appendChild(toast);
-        setTimeout(() => toast.remove(), 8000);
-      }
-    }
-
     async function triggerNlscLocate(regionHint, targetObj, btnEl) {
       const payload = parseTargetForNlsc(regionHint, targetObj);
-      const address = String(targetObj?.address || '').trim();
-      if (!payload.section && !payload.lot_no && !address) {
-        showToast('請先填寫「地段」、「地號」或「門牌」後再進行定位', 'error');
+      if (!payload.section || !payload.lot_no) {
+        showToast('請先填寫「地段」與「地號」後再進行國土定位', 'error');
+        return;
+      }
+      if (!payload.town) {
+        showToast(`找不到「鄉鎮市區」資訊（目前解析：${payload.city} ${payload.section} ${payload.lot_no}）。請於地段或門牌包含鄉鎮市區（例：潮州鎮五魁段）`, 'error');
         return;
       }
 
-      const fullLandText = `${payload.city || ''}${payload.town || ''}${payload.section || ''}${payload.lot_no ? payload.lot_no + '地號' : ''}` || address;
-      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-      // 手機端、或缺少鄉鎮／地段／地號無法跑本機自動點擊時，直接同步開啟 Render 雲端定位頁（避免被行動瀏覽器擋視窗）
-      if (isMobile || !payload.town || !payload.section || !payload.lot_no) {
-        openRenderLocatorFallback(payload, address, fullLandText);
-        return;
-      }
-
-      // 電腦端：優先嘗試本機 Python 自動定位，連線不到時自動改開 Render 雲端定位頁
       const originalHtml = btnEl ? btnEl.innerHTML : '';
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.innerHTML = '⏳ 定位中...';
       }
-      showToast(`送出定位：${fullLandText}`, 'info');
+      showToast(`送出定位：${payload.city}${payload.town}${payload.section} ${payload.lot_no}地號`, 'info');
 
       try {
         const resp = await fetch(NLSC_LOCAL_API, {
@@ -1082,12 +1024,13 @@
         });
         const data = await resp.json();
         if (resp.ok && data.ok) {
-          showToast(`✅ 國土定位完成：${fullLandText}`, 'success');
+          showToast(`✅ 國土定位完成：${payload.city}${payload.town}${payload.section} ${payload.lot_no}`, 'success');
         } else {
-          openRenderLocatorFallback(payload, address, fullLandText);
+          showToast(`定位中斷：${data.error || '請確認本機定位視窗狀態'}`, 'error');
         }
       } catch (err) {
-        openRenderLocatorFallback(payload, address, fullLandText);
+        console.error('國土定位連線失敗:', err);
+        showToast('無法連線至本機定位服務（127.0.0.1:5050），請確認已啟動 python nlsc_locate_test.py 並已開啟 CORS', 'error');
       } finally {
         if (btnEl) {
           btnEl.disabled = false;
