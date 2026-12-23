@@ -1,4 +1,0 @@
-https://www.python.org/downloads/
-先安裝python3.14  ~3.12，務必勾選 「Add python.exe to PATH」
-
-pip install flask pymupdf xlwt openpyxl rapidocr-onnxruntime pillow
