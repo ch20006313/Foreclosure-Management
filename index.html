@@ -765,7 +765,7 @@
     // =========================================================================
 
     // 本機「國土測繪中心・地號自動定位」伺服器位址（搭配 nlsc_locate_test.py）
-    const NLSC_LOCAL_API = 'http://127.0.0.1:5000/api/locate';
+    const NLSC_LOCAL_API = 'http://127.0.0.1:5050/api/locate';
     const PRESET_STAFF = ['王建銘', '王堯宇', '吳柏祥', '陳昶廷'];
 
     const state = {
@@ -1030,7 +1030,7 @@
         }
       } catch (err) {
         console.error('國土定位連線失敗:', err);
-        showToast('無法連線至本機定位服務（127.0.0.1:5000），請確認已啟動 python nlsc_locate_test.py 並已開啟 CORS', 'error');
+        showToast('無法連線至本機定位服務（127.0.0.1:5050），請確認已啟動 python nlsc_locate_test.py 並已開啟 CORS', 'error');
       } finally {
         if (btnEl) {
           btnEl.disabled = false;
